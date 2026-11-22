@@ -1,6 +1,8 @@
 package net.explorviz.code.analysis.api;
 
+import jakarta.ws.rs.core.MediaType;
 import net.explorviz.code.analysis.service.AnalysisConfig;
+import org.jboss.resteasy.reactive.PartType;
 import org.jboss.resteasy.reactive.RestForm;
 import java.util.List;
 
@@ -49,7 +51,9 @@ public abstract class BaseAnalysisRequest {
   @RestForm("landscapeToken") private String landscapeToken = "mytokenvalue";
   @RestForm("applicationName") private String applicationName = "";
   @RestForm("applicationRoot") private String applicationRoot;
-  @RestForm("applications") private List<ApplicationSpec> applications;
+  @RestForm("applications")
+  @PartType(MediaType.APPLICATION_JSON)
+  private List<ApplicationSpec> applications;
 
   @RestForm("fetchSocialData") private boolean fetchSocialData = false;
   @RestForm("syncSocialWindow") private boolean syncSocialWindow = true;
