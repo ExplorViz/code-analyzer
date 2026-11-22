@@ -111,7 +111,7 @@ public class LocalRepositoryService {
     return repositoryPath;
   }
 
-  private Path getCloneRoot() {
+  public Path getCloneRoot() {
     final String cloneRoot =
         cloneRootProperty == null || cloneRootProperty.isBlank()
             ? DEFAULT_CLONE_ROOT

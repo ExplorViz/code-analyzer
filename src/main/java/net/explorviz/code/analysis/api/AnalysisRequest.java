@@ -14,7 +14,6 @@ public class AnalysisRequest extends BaseAnalysisRequest {
   private String repoRemoteUrl;
   private String username;
   private String password;
-  private boolean sendToRemote = true;
 
   private boolean anonymize = false;
 
@@ -42,14 +41,6 @@ public class AnalysisRequest extends BaseAnalysisRequest {
 
   public void setPassword(final String password) {
     this.password = password;
-  }
-
-  public boolean isSendToRemote() {
-    return sendToRemote;
-  }
-
-  public void setSendToRemote(final boolean sendToRemote) {
-    this.sendToRemote = sendToRemote;
   }
 
   public boolean isAnonymize() {

@@ -30,6 +30,8 @@ public abstract class BaseAnalysisRequest {
     }
   }
 
+  private boolean sendToRemote = true;
+
   /** Repository configurations **/
   @RestForm("repoPath") private String repoPath;
   @RestForm("branch") private String branch;
@@ -61,6 +63,14 @@ public abstract class BaseAnalysisRequest {
   @RestForm("socialDataTimeFrameDays") private Integer socialDataTimeFrameDays;
 
   protected BaseAnalysisRequest() {}
+
+  public boolean isSendToRemote() {
+    return sendToRemote;
+  }
+
+  public void setSendToRemote(final boolean sendToRemote) {
+    this.sendToRemote = sendToRemote;
+  }
 
   public String getRepoPath() {
     return repoPath;
