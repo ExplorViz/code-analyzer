@@ -1,5 +1,6 @@
 package net.explorviz.code.analysis.api;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.ws.rs.core.MediaType;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import org.jboss.resteasy.reactive.PartType;
@@ -33,6 +34,7 @@ public abstract class BaseAnalysisRequest {
   private boolean sendToRemote = true;
 
   /** Repository configurations **/
+  @RestForm("repoRemoteUrl") private String repoRemoteUrl;
   @RestForm("repoPath") private String repoPath;
   @RestForm("branch") private String branch;
   @RestForm("startCommit") private String startCommit;
@@ -63,6 +65,14 @@ public abstract class BaseAnalysisRequest {
   @RestForm("socialDataTimeFrameDays") private Integer socialDataTimeFrameDays;
 
   protected BaseAnalysisRequest() {}
+
+  public String getRepoRemoteUrl() {
+    return repoRemoteUrl;
+  }
+
+  public void setRepoRemoteUrl(final String repoRemoteUrl) {
+    this.repoRemoteUrl = repoRemoteUrl;
+  }
 
   public boolean isSendToRemote() {
     return sendToRemote;
@@ -241,5 +251,5 @@ public abstract class BaseAnalysisRequest {
     this.socialDataTimeFrameDays = socialDataTimeFrameDays;
   }
 
-  public abstract AnalysisConfig toConfig();
+  public abstract AnalysisConfig toConfig() throws JsonProcessingException;
 }

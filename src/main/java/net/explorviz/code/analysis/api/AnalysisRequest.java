@@ -11,21 +11,13 @@ import net.explorviz.code.analysis.service.CommitSamplingPeriod;
 public class AnalysisRequest extends BaseAnalysisRequest {
 
   /** Repository configurations **/
-  private String repoRemoteUrl;
+  private String remoteStoragePath;
   private String username;
   private String password;
 
   private boolean anonymize = false;
 
   public AnalysisRequest() {}
-
-  public String getRepoRemoteUrl() {
-    return repoRemoteUrl;
-  }
-
-  public void setRepoRemoteUrl(final String repoRemoteUrl) {
-    this.repoRemoteUrl = repoRemoteUrl;
-  }
 
   public String getUsername() {
     return username;
@@ -77,7 +69,7 @@ public class AnalysisRequest extends BaseAnalysisRequest {
     final AnalysisConfig.Builder builder =
         new AnalysisConfig.Builder()
             .repoPath(Optional.ofNullable(repoPath))
-            .repoRemoteUrl(Optional.ofNullable(repoRemoteUrl))
+            .repoRemoteUrl(Optional.ofNullable(this.getRepoRemoteUrl()))
             .gitUsername(Optional.ofNullable(username))
             .gitPassword(Optional.ofNullable(password))
             .branch(Optional.ofNullable(this.getBranch()))
@@ -110,7 +102,7 @@ public class AnalysisRequest extends BaseAnalysisRequest {
       if (resolvedName.isEmpty()) {
         resolvedName =
             AnalysisConfig.deriveRepositoryName(
-                Optional.ofNullable(repoPath), Optional.ofNullable(repoRemoteUrl));
+                Optional.ofNullable(repoPath), Optional.ofNullable(this.getRepoRemoteUrl()));
       }
       builder.applicationName(resolvedName).applicationRoot(Optional.ofNullable(applicationRoot));
     }

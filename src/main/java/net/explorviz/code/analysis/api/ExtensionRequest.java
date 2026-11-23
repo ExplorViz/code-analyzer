@@ -1,5 +1,8 @@
 package net.explorviz.code.analysis.api;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import net.explorviz.code.analysis.service.ApplicationPath;
 import net.explorviz.code.analysis.service.CommitSamplingPeriod;
@@ -14,6 +17,9 @@ public class ExtensionRequest extends BaseAnalysisRequest {
   @RestForm("bundle")
   private FileUpload bundle;
 
+  @RestForm("applicationsJson")
+  private String applicationsJson;
+
   public ExtensionRequest() {}
 
   public FileUpload getBundle() {
@@ -24,21 +30,38 @@ public class ExtensionRequest extends BaseAnalysisRequest {
     this.bundle = bundle;
   }
 
+  public String getApplicationsJson() {
+    return applicationsJson;
+  }
+
+  public void setApplicationsJson(final String applicationsJson) {
+    this.applicationsJson = applicationsJson;
+  }
+
   /**
    * Converts this request to an AnalysisConfig.
    *
    * @return The analysis configuration
    */
-  public AnalysisConfig toConfig() {
+  public AnalysisConfig toConfig() throws JsonProcessingException {
     String landscapeToken = this.getLandscapeToken();
-    List<ApplicationSpec> applications = this.getApplications();
     String applicationName = this.getApplicationName();
     String repoPath = this.getRepoPath();
     String applicationRoot = this.getApplicationRoot();
 
+    List<ApplicationSpec> effectiveApps = super.getApplications();
+    if ((effectiveApps == null || effectiveApps.isEmpty())
+        && this.applicationsJson != null
+        && !this.applicationsJson.isBlank()) {
+      ObjectMapper mapper = new ObjectMapper();
+      effectiveApps =
+          mapper.readValue(
+              this.applicationsJson, new TypeReference<List<ApplicationSpec>>() {});
+    }
+
     final List<ApplicationPath> paths = new ArrayList<>();
-    if (applications != null) {
-      for (final ApplicationSpec spec : applications) {
+    if (effectiveApps != null) {
+      for (final ApplicationSpec spec : effectiveApps) {
         if (spec == null || spec.getName() == null || spec.getName().isBlank()) {
           continue;
         }
@@ -50,7 +73,7 @@ public class ExtensionRequest extends BaseAnalysisRequest {
     final AnalysisConfig.Builder builder =
         new AnalysisConfig.Builder()
             .repoPath(Optional.ofNullable(repoPath))
-            .repoRemoteUrl(Optional.empty())
+            .repoRemoteUrl(Optional.ofNullable(this.getRepoRemoteUrl()).filter(s -> !s.isBlank()))
             .gitUsername(Optional.empty())
             .gitPassword(Optional.empty())
             .branch(Optional.ofNullable(this.getBranch()))

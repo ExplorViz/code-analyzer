@@ -1,6 +1,7 @@
 package net.explorviz.code.analysis.api;
 
 import io.smallrye.common.annotation.Blocking;
+import io.smallrye.common.annotation.NonBlocking;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -17,7 +18,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -35,7 +41,9 @@ public class ExtensionResource {
 
   @Inject /* default */ LocalRepositoryService localRepositoryService;
 
-  public record AnalysisResponse(String status, String landscapeToken) {}
+
+  public record AnalysisResponse(String status, String landscapeToken) {
+  }
 
   @POST
   @jakarta.ws.rs.Path("/trigger")
@@ -80,9 +88,9 @@ public class ExtensionResource {
             .build();
       }
 
-      AnalysisResponse payload = new AnalysisResponse("completed", request.getLandscapeToken());
-      LOGGER.info("Completed analysis for landscape {}", request.getLandscapeToken());
-      return Response.ok(payload).build();
+      AnalysisResponse payload = new AnalysisResponse("dispatched", landscapeToken);
+      LOGGER.info("Dispatched analysis for landscape {}", landscapeToken);
+      return Response.status(Status.ACCEPTED).entity(payload).build();
     } catch (Exception e) {
       LOGGER.error("Failed to process analysis request: {}", e.getMessage(), e);
       return Response.status(Status.INTERNAL_SERVER_ERROR)
@@ -92,7 +100,7 @@ public class ExtensionResource {
   }
 
   private void cloneBundleToDirectory(final Path bundleFile, final Path targetDir)
-    throws IOException, InterruptedException {
+      throws IOException, InterruptedException {
     if (Files.exists(targetDir)) {
       deleteRecursively(targetDir);
     }
