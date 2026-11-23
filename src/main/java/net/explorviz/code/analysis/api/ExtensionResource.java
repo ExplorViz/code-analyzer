@@ -63,12 +63,8 @@ public class ExtensionResource {
       Path targetDir = localRepositoryService.getCloneRoot().resolve(sanitizeSegment(request.getLandscapeToken()));
 
       cloneBundleToDirectory(bundleFile, targetDir);
-
-      final String repoInfo =
-          request.getRepoPath() != null
-              ? request.getRepoPath()
-              : "unknown";
-      LOGGER.info("📥 Received analysis request for repository: {}", repoInfo);
+      request.setRepoPath(targetDir.toString());
+      LOGGER.info("📥 Received analysis request for repository: {}", targetDir);
 
       // Status is tracked under the token of the config, which falls back to a default token.
       final AnalysisConfig config = request.toConfig();
