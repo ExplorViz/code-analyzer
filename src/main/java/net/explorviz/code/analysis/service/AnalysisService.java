@@ -1,6 +1,12 @@
 package net.explorviz.code.analysis.service;
 
 import com.google.protobuf.Timestamp;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.io.IOException;
@@ -76,6 +82,14 @@ import org.slf4j.LoggerFactory;
 public class AnalysisService {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(AnalysisService.class);
+  private static final AttributeKey<String> VCS_REPOSITORY_NAME =
+      AttributeKey.stringKey("vcs.repository.name");
+  private static final AttributeKey<String> VCS_REF_HEAD_NAME =
+      AttributeKey.stringKey("vcs.ref.head.name");
+  private static final AttributeKey<String> VCS_REF_HEAD_REVISION =
+      AttributeKey.stringKey("vcs.ref.head.revision");
+  private static final AttributeKey<String> APPLICATION_NAME =
+      AttributeKey.stringKey("explorviz.application.name");
   private static final Long SOCIAL_FETCH_TIMEOUT_SECONDS = 900L; // should probably be in config
   private static final Set<String> TEXT_FILE_EXTENSIONS =
       Set.of(
@@ -146,6 +160,7 @@ public class AnalysisService {
   @Inject /* package */ AnalysisStatusService analysisStatusService;
   @Inject /* package */ GithubFetcherService socialFetcherService;
   @Inject /* package */ ManagedExecutor managedExecutor;
+  @Inject /* package */ Tracer tracer;
 
   @ConfigProperty(name = "explorviz.gitanalysis.save-crashed_files")
   /* default */ boolean saveCrashedFilesProperty;
@@ -184,6 +199,29 @@ public class AnalysisService {
    * @throws PropertyNotDefinedException If a required property is not defined
    */
   public void analyzeAndSendRepo(final AnalysisConfig config, final DataExporter exporter)
+      throws IOException, GitAPIException, NotFoundException, PropertyNotDefinedException {
+    final Span span =
+        tracer
+            .spanBuilder("analyze repository")
+            .setAttribute(VCS_REPOSITORY_NAME, config.getRepositoryName())
+            .setAttribute(APPLICATION_NAME, config.primaryApplicationNameForExport())
+            .startSpan();
+    try (Scope ignored = span.makeCurrent()) {
+      analyzeRepository(config, exporter);
+    } catch (final Exception e) {
+      recordFailure(span, e);
+      throw e;
+    } finally {
+      span.end();
+    }
+  }
+
+  private static void recordFailure(final Span span, final Exception exception) {
+    span.recordException(exception);
+    span.setStatus(StatusCode.ERROR);
+  }
+
+  private void analyzeRepository(final AnalysisConfig config, final DataExporter exporter)
       throws IOException, GitAPIException, NotFoundException, PropertyNotDefinedException {
 
     ensureNotCancelled(config.landscapeToken());
@@ -307,7 +345,13 @@ public class AnalysisService {
         }
 
         final RevCommit commit = parseCommitWalkEntry(repository, walkEntry);
-        try {
+        final Span commitSpan =
+            tracer
+                .spanBuilder("analyze commit")
+                .setAttribute(VCS_REF_HEAD_REVISION, commit.getName())
+                .setAttribute(VCS_REF_HEAD_NAME, branch)
+                .startSpan();
+        try (Scope ignored = commitSpan.makeCurrent()) {
           LOGGER.atDebug().addArgument(commit.getName()).log("Analyzing commit: {}");
 
           final RevCommit baseCommit =
@@ -416,7 +460,11 @@ public class AnalysisService {
               baseCommit.disposeBody();
             }
           }
+        } catch (final Exception e) {
+          recordFailure(commitSpan, e);
+          throw e;
         } finally {
+          commitSpan.end();
           commit.disposeBody();
         }
       }
@@ -828,17 +876,20 @@ public class AnalysisService {
         Thread.ofVirtual()
             .name("file-persist-" + commitId)
             .start(
-                () -> {
-                  try {
-                    exporter.persistFilesFromQueueInBatches(
-                        completedFiles,
-                        analysisFinished,
-                        filePersistBatchSizeProperty,
-                        filePersistConcurrencyProperty);
-                  } catch (RuntimeException | Error e) {
-                    persistFailure.set(e);
-                  }
-                });
+                // Keep the persist calls in the trace of the commit.
+                Context.current()
+                    .wrap(
+                        () -> {
+                          try {
+                            exporter.persistFilesFromQueueInBatches(
+                                completedFiles,
+                                analysisFinished,
+                                filePersistBatchSizeProperty,
+                                filePersistConcurrencyProperty);
+                          } catch (RuntimeException | Error e) {
+                            persistFailure.set(e);
+                          }
+                        }));
 
     Throwable analysisFailure = null;
     try {

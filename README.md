@@ -187,6 +187,14 @@ If disabled, no fully qualified name will be provided for these types.
 
 If more than one wildcard import is found, this setting automatically is disabled for the file in question.
 
+### OpenTelemetry
+
+Environment: `OTEL_SDK_DISABLED` (defaults to true), `OTEL_ENDPOINT` (defaults to `http://localhost:4317`)
+
+Set `OTEL_SDK_DISABLED=false` to export traces, metrics, and logs via OTLP to `OTEL_ENDPOINT`.
+Each analysis run produces an `analyze repository` span with an `analyze commit` child span per analyzed commit;
+outgoing gRPC and GraphQL calls and incoming HTTP requests are traced automatically.
+
 ### Search Expressions
 
 Search expressions are simple strings to define paths relative to the repository path.

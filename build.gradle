@@ -39,9 +39,9 @@ dependencies {
     // Quarkus extension for JGit, provides the native image configuration for JGit
     implementation 'io.quarkiverse.jgit:quarkus-jgit:3.7.0'
 
-    // otel
-    implementation 'io.opentelemetry:opentelemetry-exporter-otlp-logs:1.22.0-alpha'
-    implementation 'io.opentelemetry:opentelemetry-proto:1.7.1-alpha'
+    // OpenTelemetry
+    implementation 'io.quarkus:quarkus-opentelemetry'
+    implementation 'io.quarkus:quarkus-micrometer-opentelemetry'
 
     testImplementation 'io.quarkus:quarkus-junit'
     testImplementation 'io.quarkus:quarkus-junit-mockito'
