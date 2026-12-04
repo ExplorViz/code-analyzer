@@ -8,12 +8,17 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 import java.io.IOException;
 import java.nio.file.InvalidPathException;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.explorviz.code.analysis.export.AnonymizingExporter;
@@ -25,8 +30,11 @@ import net.explorviz.code.analysis.service.AnalysisCancellationResult;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import net.explorviz.code.analysis.service.AnalysisStatusService;
 import net.explorviz.code.analysis.service.ConcurrentAnalysisService;
+import net.explorviz.code.analysis.service.JsonImportService;
 import net.explorviz.code.analysis.service.LocalRepositoryService;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,6 +56,21 @@ public class AnalysisResource {
   @Inject /* default */ AnalysisStatusService analysisStatusService;
 
   @Inject /* default */ LocalRepositoryService localRepositoryService;
+
+  @Inject /* default */ JsonImportService jsonImportService;
+
+  public record ApplicationConfig(String name, String root) {}
+
+  public record LocalJsonImportRequest(
+      String folderPath,
+      String landscapeToken,
+      boolean sendToRemote,
+      List<ApplicationConfig> applications) {}
+
+  public static class JsonImportMultipartForm {
+    @RestForm("file") public FileUpload file;
+  }
+
 
   /**
    * Triggers a Git repository analysis with the provided configuration. The request is queued and
@@ -201,5 +224,62 @@ public class AnalysisResource {
       final SseEventSink eventSink,
       final Sse sse) {
     analysisStatusService.subscribeToStateUpdates(landscapeToken, eventSink, sse);
+  }
+
+  @POST
+  @Path("/import-path")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.TEXT_PLAIN)
+  public Response importFromLocalPath(
+      final LocalJsonImportRequest request,
+      @Context final HttpHeaders headers
+  ) {
+    try {
+      jsonImportService.persistFromLocalPath(request.folderPath().trim());
+
+      return Response.ok().build(); // TODO: Catch errors etc.
+    } catch (IOException exception) {
+      LOGGER.error("Failed import from local path: {}", exception.getMessage(), exception);
+      return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+          .entity("Failed import from local path")
+          .build();
+    }
+  }
+
+  @POST
+  @Path("/import-upload")
+  @Consumes(MediaType.MULTIPART_FORM_DATA)
+  @Produces(MediaType.TEXT_PLAIN)
+  public Response importFromUpload(final JsonImportMultipartForm form) {
+    LOGGER.info("File: {}", form != null ? form.file : null);
+
+    if (form == null || form.file == null) {
+      return Response.status(Status.BAD_REQUEST)
+          .entity("Missing .zip file in 'file'.")
+          .build();
+    }
+
+    final FileUpload zipUpload = form.file;
+    final String fileName = zipUpload.fileName();
+    if (fileName == null || !fileName.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+      return Response.status(Status.BAD_REQUEST)
+          .entity("Uploaded file must be a .zip archive")
+          .build();
+    }
+
+    final java.nio.file.Path zipPath = zipUpload.uploadedFile();
+
+    try {
+      jsonImportService.persistFromUpload(zipPath);
+      return Response.ok("Persisted ZIP archive successfully").build();
+    } catch (IllegalArgumentException e) {
+      return Response.status(Status.BAD_REQUEST)
+          .entity(e.getMessage())
+          .build();
+    } catch (IOException e) {
+      return Response.status(Status.INTERNAL_SERVER_ERROR)
+          .entity("Failed to read uploaded ZIP archive: " + e.getMessage())
+          .build();
+    }
   }
 }

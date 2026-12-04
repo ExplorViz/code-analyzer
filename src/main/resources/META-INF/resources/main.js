@@ -14,6 +14,14 @@ const localBranchField = document.querySelector(".local-branch-field");
 const applicationRowsContainer = document.getElementById("application-rows");
 const addApplicationButton = document.getElementById("add-application");
 
+const jsonImportFieldsNodes = document.querySelectorAll(".json-import-fields");
+const repoAnalysisOnlyNodes = document.querySelectorAll(".repo-analysis-only");
+const jsonLocalPathWrapper = document.getElementById("json-local-path-wrapper");
+const jsonFolderPathInput = document.getElementById("json-folder-path");
+const selectJsonZipBtn = document.getElementById("select-json-zip-btn");
+const jsonZipInput = document.getElementById("json-zip-input");
+const selectedJsonZipSummary = document.getElementById("selected-json-zip-summary");
+
 const SAMPLE_VALUES = {
   repoRemoteUrl: "",
   branch: "main",
@@ -33,7 +41,34 @@ const SAMPLE_APPLICATION_ROWS = [
 
 const DEFAULT_STATUS = "Waiting for input…";
 const LOCAL_REPOSITORIES_ENDPOINT = "/api/analysis/local-repositories";
+const JSON_IMPORT_PATH_ENDPOINT = "/api/analysis/import-path";
+const JSON_IMPORT_UPLOAD_ENDPOINT = "/api/analysis/import-upload";
 let localRepositories = [];
+let selectedZipFile = null;
+
+function isLocalhost()  {
+  const host = window.location.hostname;
+  return host === "localhost" || host ==="127.0.0.1" || host === "::1";
+}
+
+function isZipFile(file) {
+  if (!file) {
+    return false;
+  }
+  const nameMatches = file.name.toLowerCase().endsWith(".zip");
+  const typeMatches =
+      file.type === "application/zip" ||
+      file.type === "application/x-zip-compressed" ||
+      file.type === "application/octet-stream" ||
+      file.type === "";
+  return nameMatches && typeMatches;
+}
+
+function updateJsonImportModeUI() {
+  if (jsonLocalPathWrapper) {
+    jsonLocalPathWrapper.style.display = isLocalhost() ? "flex" : "none";
+  }
+}
 
 function collectApplications() {
   const rows = document.querySelectorAll("[data-application-row]");
@@ -110,6 +145,28 @@ function resetApplicationRows() {
 }
 
 function collectPayload(formData) {
+  const repoType = formData.get("repoType");
+
+  if (repoType === "json-import") {
+    const localPath = jsonFolderPathInput?.value.trim() || "";
+    const useLocalPath = isLocalhost() && localPath.length > 0;
+
+    return {
+      mode: useLocalPath ? "local-path" : "upload",
+      ...(useLocalPath
+        ? { folderPath: localPath }
+        : {
+            zipFile: selectedZipFile
+            ? {
+              name: selectedZipFile.name,
+              sizeBytes: selectedZipFile.size,
+              type: selectedZipFile.type || "application/zip"
+              }
+            : null,
+          }),
+    };
+  }
+
   const payload = {};
   for (const [key, value] of formData.entries()) {
     if (!value || key === "repoType") {
@@ -174,6 +231,44 @@ async function triggerAnalysis(payload) {
     throw new Error(text || "Analysis failed");
   }
   return text || "Analysis completed successfully";
+}
+
+async function triggerJsonImport(formData) {
+  const localPath = jsonFolderPathInput?.value.trim() || "";
+
+  if (isLocalhost() && localPath.length > 0) {
+    const response = await fetch(JSON_IMPORT_PATH_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json"},
+      body: JSON.stringify({ folderPath: localPath }),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(text || "Failed to import JSON files from local path");
+    }
+    return text || "Imported JSON files from local path successfully";
+  }
+
+  if (!selectedZipFile) {
+    throw new Error(
+        isLocalhost()
+          ? "Enter a local folder path or select a select a .zip file"
+          : "Select a .zip file to upload."
+    );
+  }
+
+  const multipart = new FormData();
+  multipart.append("file", selectedZipFile, selectedZipFile.name);
+
+  const response = await fetch(JSON_IMPORT_UPLOAD_ENDPOINT, {
+    method: "POST",
+    body: multipart,
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(text || "Failed to upload ZIP file");
+  }
+  return text || `Uploaded ${selectedZipFile.name} successfully`;
 }
 
 function replaceSelectOptions(select, options, placeholder) {
@@ -277,6 +372,20 @@ async function handleSubmit(event) {
   const payload = collectPayload(formData);
   updatePreview(payload);
 
+  if (formData.get("repoType") === "json-import") {
+    submitButton.disabled = true;
+    setStatus("Importing analyzed JSON files...");
+    try {
+      const message = await triggerJsonImport(formData);
+      setStatus(message, "success");
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+    return;
+  }
+
   if (!payload.repoPath && !payload.repoRemoteUrl) {
     setStatus("Provide either a local repository path or a remote URL.", "error");
     return;
@@ -332,28 +441,39 @@ function resetForm() {
 function updateRepoVisibility() {
   const repoType = form.elements.repoType.value;
   const isRemote = repoType === "remote";
+  const isLocal = repoType === "local";
+  const isJsonImport = repoType === "json-import";
 
   remoteRepoFieldsNodes.forEach((node) => {
     node.style.display = isRemote ? "grid" : "none";
   });
   localRepoFieldsNodes.forEach((node) => {
-    node.style.display = isRemote ? "none" : "grid";
+    node.style.display = isLocal ? "grid" : "none";
+  });
+  jsonImportFieldsNodes.forEach((node) => {
+    node.style.display = isJsonImport ? "block" : "none";
+  });
+  repoAnalysisOnlyNodes.forEach((node) => {
+    node.style.display = isJsonImport ? "none" : "";
   });
   if (remoteBranchField) {
     remoteBranchField.style.display = isRemote ? "flex" : "none";
   }
   if (localBranchField) {
-    localBranchField.style.display = isRemote ? "none" : "flex";
+    localBranchField.style.display = isLocal ? "flex" : "none";
   }
   if (remoteBranchInput) {
     remoteBranchInput.disabled = !isRemote;
   }
   if (localBranchSelect) {
-    localBranchSelect.disabled = isRemote || !localRepositorySelect?.value;
+    localBranchSelect.disabled = !isLocal || !localRepositorySelect?.value;
   }
 
-  if (!isRemote) {
+  if (isLocal) {
     updateLocalBranchOptions();
+  }
+  if (isJsonImport) {
+    updateJsonImportModeUI();
   }
 }
 
@@ -389,6 +509,37 @@ addApplicationButton?.addEventListener("click", () => {
   addApplicationRow();
   handleInput();
 });
+
+selectJsonZipBtn?.addEventListener("click", () => {
+  jsonZipInput?.click();
+});
+
+jsonZipInput?.addEventListener("change", () => {
+  const file = jsonZipInput.files?.[0] || null;
+
+  if (!file) {
+    selectedZipFile = null;
+    selectedJsonZipSummary.textContent = "No ZIP file selected";
+    handleInput();
+    return;
+  }
+
+  if (!isZipFile(file)) {
+    selectedZipFile = null;
+    jsonZipInput.value = "";
+    selectedJsonZipSummary.textContent = "Only .zip files are accepted";
+    setStatus("Please select a valid .zip file.", "error");
+    handleInput();
+    return;
+  }
+
+  selectedZipFile = file;
+  selectedJsonZipSummary.textContent = `${file.name} (${file.size} bytes`;
+  setStatus();
+  handleInput();
+});
+
+jsonFolderPathInput?.addEventListener("input", handleInput);
 
 resetApplicationRows();
 updatePreview({});
