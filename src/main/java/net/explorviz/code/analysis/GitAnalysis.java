@@ -102,6 +102,9 @@ public class GitAnalysis {
   @ConfigProperty(name = "explorviz.gitanalysis.anonymize", defaultValue = "false")
   /* default */ boolean anonymizeProperty;
 
+  @ConfigProperty(name = "explorviz.gitanalysis.export-target-path")
+  /* default */ Optional<String> exportTargetPath;
+
   @Inject /* package */ GrpcExporter grpcExporter;
 
   @Inject /* package */ Pseudonymizer pseudonymizer;
@@ -164,7 +167,8 @@ public class GitAnalysis {
     if (sendToRemoteProperty) {
       exporter = grpcExporter;
     } else {
-      exporter = new JsonExporter(config.getRepositoryName(), applicationNameProperty);
+      exporter =
+          new JsonExporter(config.getRepositoryName(), applicationNameProperty, exportTargetPath.orElse(null));
     }
     if (anonymizeProperty) {
       exporter = new AnonymizingExporter(exporter, pseudonymizer);

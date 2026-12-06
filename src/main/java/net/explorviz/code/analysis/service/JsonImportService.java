@@ -37,6 +37,9 @@ public class JsonImportService {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(JsonImportService.class);
 
+  @ConfigProperty(name = "explorviz.gitanalysis.run-mode", defaultValue = "api")
+  /* default */ String runModeProperty;
+
   @Inject /* default */ GrpcExporter grpcExporter;
   @Inject ObjectMapper objectMapper;
   @Inject /* default */ JsonCommitFileDataService jsonCommitFileDataService;
@@ -51,20 +54,6 @@ public class JsonImportService {
       return mapper.readTree(rawBytes);
     }
   }
-
-  @ConfigProperty(name = "explorviz.gitanalysis.run-mode", defaultValue = "api")
-  /* default */ String runModeProperty;
-
-  public record ValidatedTree(
-      String repoName,
-      Path rootPath,
-      List<Path> appDirs) {}
-
-  public record UploadedJsonEntry(
-      String repositoryLevelDir,
-      String applicationLevelDir,
-      String relativePathWithoutRepositoryLevel,
-      FileUpload upload) {}
 
   public void persistFromLocalPath(final String localPath)
       throws IOException {
@@ -136,7 +125,6 @@ public class JsonImportService {
   }
 
   public void persistFromUpload(final Path zipPath) throws IOException {
-    // Extract zip file to temp folder
     final Path tempDir = Files.createTempDirectory("explorviz-json-import-");
     try {
       final String topLevelDir = extractZipToDirectory(zipPath, tempDir);

@@ -3,6 +3,7 @@ package net.explorviz.code.analysis.export;
 import com.google.protobuf.util.JsonFormat;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
 import net.explorviz.code.proto.CommitData;
@@ -36,15 +37,28 @@ public class JsonExporter implements DataExporter {
    */
   public JsonExporter(final String repositoryName, final String applicationName)
       throws IOException {
-    String systemPath = System.getProperty("user.dir");
-    systemPath = systemPath.replace("\\build\\classes\\java\\main", "");
-    systemPath = systemPath.replace("/build/classes/java/main", "");
+    this(repositoryName, applicationName, null);
+  }
+
+  public JsonExporter(
+      final String repositoryName,
+      final String applicationName,
+      final String exportTargetPath
+  ) throws IOException {
+    Path baseDirectory;
+    if (exportTargetPath != null && !exportTargetPath.isBlank()) {
+      baseDirectory = Path.of(exportTargetPath.trim());
+    } else {
+      String systemPath = System.getProperty("user.dir");
+      systemPath = systemPath.replace("\\build\\classes\\java\\main", "");
+      systemPath = systemPath.replace("/build/classes/java/main", "");
+      baseDirectory = Paths.get(systemPath, "analysis-data");
+    }
 
     if (applicationName == null || applicationName.isBlank()) {
-      this.storageDirectory = Paths.get(systemPath, "analysis-data", repositoryName).toString();
+      this.storageDirectory = baseDirectory.resolve(repositoryName).toString();
     } else {
-      this.storageDirectory =
-          Paths.get(systemPath, "analysis-data", repositoryName, applicationName).toString();
+      this.storageDirectory = baseDirectory.resolve(repositoryName).resolve(applicationName).toString();
     }
 
     Files.createDirectories(Paths.get(storageDirectory));

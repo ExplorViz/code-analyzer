@@ -47,6 +47,9 @@ public class AnalysisResource {
   @ConfigProperty(name = "explorviz.gitanalysis.send-to-remote", defaultValue = "true")
   /* default */ boolean sendToRemoteProperty;
 
+  @ConfigProperty(name = "explorviz.gitanalysis.export-target-path")
+  /* default */ Optional<String> exportTargetPath;
+
   @Inject /* default */ ConcurrentAnalysisService analysisService;
 
   @Inject /* default */ GrpcExporter grpcExporter;
@@ -121,7 +124,8 @@ public class AnalysisResource {
         exporter = grpcExporter;
       } else {
         exporter =
-            new JsonExporter(config.getRepositoryName(), config.primaryApplicationNameForExport());
+            new JsonExporter(config.getRepositoryName(), config.primaryApplicationNameForExport(), exportTargetPath
+                .orElse(null));
       }
       if (request.isAnonymize()) {
         exporter = new AnonymizingExporter(exporter, pseudonymizer);
