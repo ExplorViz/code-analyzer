@@ -9,11 +9,11 @@ import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.StateData;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -42,7 +42,12 @@ public class JsonImportService {
 
   @Inject /* default */ GrpcExporter grpcExporter;
   @Inject ObjectMapper objectMapper;
-  @Inject /* default */ JsonCommitFileDataService jsonCommitFileDataService;
+  @Inject /* default */ JsonToProtoConverter jsonToProtoConverter;
+
+  public record ValidatedTree(
+      String repoName,
+      Path repoPath,
+      List<Path> appDirs) {}
 
   public record CommitReportContent(
       Path filePath,
@@ -57,7 +62,7 @@ public class JsonImportService {
 
   public void persistFromLocalPath(final String localPath)
       throws IOException {
-    RepoTreeValidator.ValidatedTree tree = RepoTreeValidator.validate(Path.of(localPath));
+    ValidatedTree tree = validateJsonExportStructure(Path.of(localPath));
 
     final String branchName = getRootFieldFromJson("branchName", tree.appDirs().getFirst())
         .orElseThrow(() -> new IllegalArgumentException("No branch name in file"));
@@ -102,7 +107,7 @@ public class JsonImportService {
         }
 
         JsonNode json = commitReport.asJsonTree(objectMapper);
-        CommitData commitData = JsonCommitDataMapper.toCommitData(
+        CommitData commitData = jsonToProtoConverter.toCommitData(
             json,
             landscapeToken,
             tree.repoName(),
@@ -110,7 +115,7 @@ public class JsonImportService {
         );
         grpcExporter.persistCommit(commitData);
 
-        List<FileData> commitFileData = jsonCommitFileDataService.loadFileDataForCommit(
+        List<FileData> commitFileData = jsonToProtoConverter.loadFileDataForCommit(
             appDir,
             json,
             landscapeToken,
@@ -309,7 +314,68 @@ public class JsonImportService {
                 }
               });
     } catch (IOException ignored) {
-      // Best-effor cleanup of temp dir
+      // Best-effort cleanup of temp dir
+    }
+  }
+
+  private static ValidatedTree validateJsonExportStructure(Path inputPath) throws IOException {
+    if (inputPath == null) {
+      throw new IllegalArgumentException("Path must not be null");
+    }
+
+    Path normalized = inputPath.normalize();
+    if (!Files.isDirectory(normalized)) {
+      throw new IllegalArgumentException("Path is not an existing directory: " + normalized);
+    }
+
+    Path fileName = normalized.getFileName();
+    if (fileName == null) {
+      throw new IllegalArgumentException("Cannot determine repo name from: " + normalized);
+    }
+    String repoName = fileName.toString();
+
+    List<Path> appDirs;
+    try (Stream<Path> children = Files.list(normalized)) {
+      List<Path> entries = children.toList();
+      if (entries.isEmpty()) {
+        throw new IllegalArgumentException("Repo directory '" + repoName + "' must contain at least one app directory");
+      }
+      for (Path entry : entries) {
+        if (!Files.isDirectory(entry)) {
+          throw new IllegalArgumentException(
+              "Repo directory '" + repoName + "' contains non-directory entry: "
+                  + entry.getFileName()
+          );
+        }
+      }
+      appDirs = entries;
+    }
+
+    for (Path appDir : appDirs) {
+      validateAppSubtree(appDir);
+    }
+
+    return new ValidatedTree(repoName, normalized, appDirs);
+  }
+
+  private static void validateAppSubtree(Path appDir) throws IOException {
+    try (Stream<Path> walk = Files.walk(appDir)) {
+      walk.forEach(p -> {
+        if (Files.isRegularFile(p)) {
+          String name = p.getFileName().toString().toLowerCase(Locale.ROOT);
+          if (!name.endsWith(".json")) {
+            throw new IllegalArgumentException(
+                "Only .json files are allowed under '"
+                    + appDir.getFileName()
+                    + "', found: " + p
+            );
+          }
+        } else if (!Files.isDirectory(p)) {
+          throw new IllegalArgumentException("Unsupported entry type in tree: " + p);
+        }
+      });
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
     }
   }
 }

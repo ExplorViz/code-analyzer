@@ -44,9 +44,6 @@ public class AnalysisResource {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(AnalysisResource.class);
 
-  @ConfigProperty(name = "explorviz.gitanalysis.send-to-remote", defaultValue = "true")
-  /* default */ boolean sendToRemoteProperty;
-
   @ConfigProperty(name = "explorviz.gitanalysis.export-target-path")
   /* default */ Optional<String> exportTargetPath;
 
@@ -241,7 +238,7 @@ public class AnalysisResource {
     try {
       jsonImportService.persistFromLocalPath(request.folderPath().trim());
 
-      return Response.ok().build(); // TODO: Catch errors etc.
+      return Response.ok().build();
     } catch (IOException exception) {
       LOGGER.error("Failed import from local path: {}", exception.getMessage(), exception);
       return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
