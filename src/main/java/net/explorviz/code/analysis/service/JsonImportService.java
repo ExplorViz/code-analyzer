@@ -154,6 +154,7 @@ public class JsonImportService {
       firstJson = entries
           .filter(Files::isRegularFile)
           .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+          .filter(p -> p.getFileName().toString().startsWith("CommitReport_"))
           .findFirst();
     }
 
