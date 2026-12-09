@@ -79,6 +79,48 @@ message ClassData {
   map<string, double> metrics = 11;
 }
 
+// Kind of AI functionality a library provides.
+enum AiCategory {
+  AI_CATEGORY_UNSPECIFIED = 0;
+  // Client SDKs of model providers, e.g. openai, anthropic
+  LLM_CLIENT = 1;
+  // Orchestration and agent frameworks, e.g. langchain, llama-index
+  LLM_FRAMEWORK = 2;
+  // Training and machine learning frameworks, e.g. torch, tensorflow, scikit-learn
+  ML_FRAMEWORK = 3;
+  // Pretrained models, tokenizers and model hubs, e.g. transformers, spacy
+  MODEL_LIBRARY = 4;
+  // Local model execution, e.g. vllm, llama-cpp-python, onnxruntime
+  INFERENCE_RUNTIME = 5;
+  // Vector databases and similarity search, e.g. chromadb, faiss
+  VECTOR_STORE = 6;
+  // Model Context Protocol servers and clients
+  MCP = 7;
+  // Tracing, evaluation and experiment tracking of AI applications, e.g. langsmith, mlflow
+  AI_OPERATIONS = 8;
+}
+
+message AiLibraryData {
+  // Display name of the library or its ecosystem, e.g. "LangChain"
+  string name = 1;
+  AiCategory category = 2;
+}
+
+// A package declared in a dependency manifest such as requirements.txt
+message DependencyData {
+  // Normalized package name, e.g. "langchain-openai"
+  string name = 1;
+  // Version specifier without whitespace, e.g. ">=0.2,<0.3"; empty if not pinned
+  string version_specifier = 2;
+  repeated string extras = 3;
+  // Environment marker, e.g. python_version < "3.11"
+  string marker = 4;
+  // Line in the manifest where the declaration starts (1-based)
+  int32 line = 5;
+  // Set only if the package is a known AI library
+  optional AiLibraryData ai_library = 6;
+}
+
 message FileData {
   string landscape_token = 1;
   string repository_name = 2;
@@ -102,4 +144,7 @@ message FileData {
   int32 added_lines = 12;
   int32 modified_lines = 13;
   int32 deleted_lines = 14;
+
+  // Dependencies declared in this file if it is a dependency manifest
+  repeated DependencyData dependencies = 15;
 }

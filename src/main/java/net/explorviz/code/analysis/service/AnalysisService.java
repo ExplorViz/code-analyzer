@@ -32,6 +32,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import net.explorviz.code.analysis.FileLanguageResolver;
+import net.explorviz.code.analysis.dependencies.RequirementsFileParser;
 import net.explorviz.code.analysis.exceptions.AnalysisCancelledException;
 import net.explorviz.code.analysis.exceptions.DebugFileWriter;
 import net.explorviz.code.analysis.exceptions.NotFoundException;
@@ -1385,6 +1386,9 @@ public class AnalysisService {
             new TextFileDataHandler(file.reportedPath, Language.PLAINTEXT);
         textHandler.setFileHash(file.objectId.getName());
         textHandler.calculateMetrics(fileContent);
+        if (RequirementsFileParser.isRequirementsFile(file.reportedPath)) {
+          textHandler.addDependencies(RequirementsFileParser.parse(fileContent));
+        }
 
         // Add git metrics
         GitMetricCollector.addFileGitMetrics(textHandler, file);

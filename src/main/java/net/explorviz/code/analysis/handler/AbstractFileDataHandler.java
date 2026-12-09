@@ -1,5 +1,6 @@
 package net.explorviz.code.analysis.handler;
 
+import net.explorviz.code.proto.DependencyData;
 import net.explorviz.code.proto.FileData;
 
 public abstract class AbstractFileDataHandler {
@@ -34,6 +35,10 @@ public abstract class AbstractFileDataHandler {
 
   public void addImport(final String importName) {
     builder.addImportNames(importName);
+  }
+
+  public void addDependencies(final Iterable<DependencyData> dependencies) {
+    builder.addAllDependencies(dependencies);
   }
 
   public int getImportCount() {
