@@ -7,15 +7,14 @@ services:
       - ANALYSIS_RUN_MODE=batch
       - ANALYSIS_REMOTE_URL=https://github.com/spring-projects/spring-petclinic
       - ANALYSIS_SEND_TO_REMOTE=true
-      #- GRPC_HOST=host.docker.internal
-      - GRPC_HOST=code-service
-      - GRPC_PORT=9000
+      #- LANDSCAPE_HOSTNAME=host.docker.internal
+      - LANDSCAPE_HOSTNAME=code-service
+      - LANDSCAPE_GRPC_PORT=9000
       - EXPLORVIZ_LANDSCAPE_TOKEN=mytokenvalue
       - EXPLORVIZ_LANDSCAPE_SECRET=mytokensecret
       - ANALYSIS_APPLICATION_NAME=petclinic
       - ANALYSIS_BRANCH=main
-      - ANALYSIS_SOURCE_DIRS=src/main/java
-      - ANALYSIS_RESTRICT_DIRS=src/main/java
+      - ANALYSIS_INCLUSION_EXPRESSIONS=src/main/java/**
       - EXPLORVIZ_LOG_LVL=DEBUG
       - ANALYSIS_END_COMMIT=f48227aea0e4056e1b9105494ea2f6360f3975f3
 

@@ -485,6 +485,9 @@ public class AnalysisService {
 
       // checkout the branch, so not a single commit is checked out after the run
       Git.wrap(repository).checkout().setName(fullBranch).call();
+    } finally {
+      // The repository is closed at this point, so a clone in the temp folder can be removed.
+      this.gitRepositoryHandler.deleteTemporaryClone();
     }
   }
 

@@ -8,6 +8,7 @@ import java.net.MalformedURLException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NotDirectoryException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -82,6 +83,9 @@ public class GitRepositoryHandler {
   @Inject /* default */ LocalRepositoryService localRepositoryService;
 
   private Git git;
+
+  /** Temporary directory of the current clone, set if no storage path is configured. */
+  private Path temporaryCloneDirectory;
 
   private static void ensureCommitTreeParsed(final Repository repository, final RevCommit commit)
       throws IOException {
@@ -241,8 +245,10 @@ public class GitRepositoryHandler {
 
     String repoPath = remoteRepositoryObject.getStoragePath();
     if (remoteRepositoryObject.getStoragePath().isBlank()) {
-      repoPath = Files.createTempDirectory("TemporaryRepository").toAbsolutePath().toString();
-      repoPath = Paths.get(repoPath, repoName).toString();
+      // A leftover of a previous analysis would otherwise never be removed.
+      deleteTemporaryClone();
+      this.temporaryCloneDirectory = Files.createTempDirectory("TemporaryRepository");
+      repoPath = this.temporaryCloneDirectory.toAbsolutePath().resolve(repoName).toString();
       LOGGER.atInfo().addArgument(repoPath).log("No path given, repository will be cloned to: {}");
     } else if (new File(repoPath).isAbsolute()) {
       repoPath = Paths.get(repoPath, repoName).toString();
@@ -294,6 +300,7 @@ public class GitRepositoryHandler {
       this.git = cloneCommand.call();
       return this.git.getRepository();
     } catch (TransportException te) {
+      deleteTemporaryClone();
       if (!checkedRepositoryUrl.getKey()) {
         throw (MalformedURLException)
             new MalformedURLException(checkedRepositoryUrl.getValue()).initCause(te);
@@ -312,10 +319,29 @@ public class GitRepositoryHandler {
       }
       throw te;
     } catch (InvalidRemoteException e) {
+      deleteTemporaryClone();
       if (LOGGER.isErrorEnabled()) {
         LOGGER.error("The repository's Url seems not right, no git repository was found there.");
       }
       throw e;
+    }
+  }
+
+  /**
+   * Deletes the temporary directory the repository was cloned to, if there is one. Must only be
+   * called once the repository has been closed.
+   */
+  public void deleteTemporaryClone() {
+    final Path directory = this.temporaryCloneDirectory;
+    if (directory == null) {
+      return;
+    }
+    this.temporaryCloneDirectory = null;
+    try {
+      FileIO.deleteDirectory(directory);
+      LOGGER.atInfo().addArgument(directory).log("Deleted temporary clone: {}");
+    } catch (IOException e) {
+      LOGGER.atWarn().addArgument(directory).setCause(e).log("Could not delete temporary clone {}");
     }
   }
 

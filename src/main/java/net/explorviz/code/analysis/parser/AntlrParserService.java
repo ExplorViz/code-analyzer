@@ -35,7 +35,7 @@ public class AntlrParserService {
       final CharStream charStream = CharStreams.fromString(fileContent);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse file content", fileName, e);
       return null;
     }
   }
@@ -51,7 +51,7 @@ public class AntlrParserService {
       LOGGER.error("Failed to read file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse file", pathToFile, e);
       return null;
     }
   }

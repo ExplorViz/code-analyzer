@@ -31,7 +31,7 @@ public class AntlrCParserService {
       final CharStream charStream = CharStreams.fromString(fileContent, fileName);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse C file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse C file content", fileName, e);
       return null;
     }
   }
@@ -47,7 +47,7 @@ public class AntlrCParserService {
       LOGGER.error("Failed to read C file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse C file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse C file", pathToFile, e);
       return null;
     }
   }
@@ -77,7 +77,7 @@ public class AntlrCParserService {
               parseSettings.parseTimeoutMs(),
               parser::compilationUnit);
     } catch (Exception e) {
-      LOGGER.warn("Could not build parse tree for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Could not build parse tree", fileName, e);
     }
 
     if (compilationUnit != null) {
@@ -85,7 +85,7 @@ public class AntlrCParserService {
         final ParseTreeWalker walker = new ParseTreeWalker();
         walker.walk(listener, compilationUnit);
       } catch (RuntimeException e) {
-        LOGGER.warn("Parse tree walk failed for {}: {}", fileName, e.getMessage());
+        AntlrParserUtils.logParseFailure(LOGGER, "Parse tree walk failed", fileName, e);
       }
     }
 

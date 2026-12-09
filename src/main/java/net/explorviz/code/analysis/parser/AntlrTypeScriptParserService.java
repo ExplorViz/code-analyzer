@@ -33,7 +33,7 @@ public class AntlrTypeScriptParserService {
       final String extension = getFileExtension(fileName);
       return parse(charStream, fileName, fileHash, extension);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse TS/JS file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse TS/JS file content", fileName, e);
       return null;
     }
   }
@@ -49,7 +49,7 @@ public class AntlrTypeScriptParserService {
       LOGGER.error("Failed to read TS/JS file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse TS/JS file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse TS/JS file", pathToFile, e);
       return null;
     }
   }

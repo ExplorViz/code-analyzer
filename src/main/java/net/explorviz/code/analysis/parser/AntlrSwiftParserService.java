@@ -31,7 +31,7 @@ public class AntlrSwiftParserService {
       final CharStream charStream = CharStreams.fromString(fileContent, fileName);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Swift file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Swift file content", fileName, e);
       return null;
     }
   }
@@ -47,7 +47,7 @@ public class AntlrSwiftParserService {
       LOGGER.error("Failed to read Swift file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Swift file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Swift file", pathToFile, e);
       return null;
     }
   }

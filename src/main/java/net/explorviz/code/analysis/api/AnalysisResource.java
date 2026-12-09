@@ -13,6 +13,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.explorviz.code.analysis.export.AnonymizingExporter;
@@ -65,6 +66,20 @@ public class AnalysisResource {
       return Response.status(Response.Status.BAD_REQUEST)
           .entity("Request body is required")
           .build();
+    }
+
+    final String requestedRepoPath = request.getRepoPath();
+    if (requestedRepoPath != null && !requestedRepoPath.isBlank()) {
+      try {
+        // Callers may only analyze repositories below the clone root, not arbitrary host paths.
+        localRepositoryService.resolveRelativeRepositoryPath(requestedRepoPath);
+      } catch (IOException | InvalidPathException e) {
+        LOGGER.warn(
+            "Rejecting analysis request for repoPath {}: {}", requestedRepoPath, e.getMessage());
+        return Response.status(Response.Status.BAD_REQUEST)
+            .entity("repoPath must point to a repository inside the local clone folder")
+            .build();
+      }
     }
 
     try {

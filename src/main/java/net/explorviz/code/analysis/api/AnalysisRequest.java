@@ -34,7 +34,6 @@ public class AnalysisRequest {
 
   private String repoPath;
   private String repoRemoteUrl;
-  private String remoteStoragePath;
   private String username;
   private String password;
   private String branch;

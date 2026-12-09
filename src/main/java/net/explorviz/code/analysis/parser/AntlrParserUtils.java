@@ -65,6 +65,28 @@ public final class AntlrParserUtils {
   private AntlrParserUtils() {}
 
   /**
+   * Logs that a file could not be parsed. Unexpected failures are logged with their stack trace. A
+   * {@link ParseCancellationException} is a deliberate abort (timeout or too many syntax errors),
+   * so only its message is logged.
+   *
+   * @param logger the logger of the parser service
+   * @param description what failed, e.g. {@code "Failed to parse Go file"}
+   * @param fileName the file that was being parsed
+   * @param failure the caught failure
+   */
+  public static void logParseFailure(
+      final Logger logger,
+      final String description,
+      final String fileName,
+      final Exception failure) {
+    if (failure instanceof ParseCancellationException) {
+      logger.warn("{}: {} ({})", description, fileName, failure.getMessage());
+    } else {
+      logger.warn("{}: {}", description, fileName, failure);
+    }
+  }
+
+  /**
    * Removes the default {@code ConsoleErrorListener} from the lexer so that lexer errors are not
    * printed to {@code stderr}.
    */

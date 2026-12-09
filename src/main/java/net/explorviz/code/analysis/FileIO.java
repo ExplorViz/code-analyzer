@@ -37,6 +37,17 @@ public final class FileIO {
     }
   }
 
+  /**
+   * Deletes a directory including all its children files and directories.
+   *
+   * @param directory the directory to delete
+   * @throws IOException gets thrown if the directory cannot be traversed or deleted
+   */
+  public static void deleteDirectory(final Path directory) throws IOException {
+    cleanDirectory(directory.toString());
+    Files.deleteIfExists(directory);
+  }
+
   // extract method to handle exception in lambda
   private static void deleteDirectoryExtract(final Path path) {
     try {

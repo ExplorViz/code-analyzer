@@ -78,6 +78,7 @@ To see the restrictions of the different settings values, consider its respectiv
 Type: String or empty
 
 This is the path to an already cloned local repository. Absolute paths are supported. Relative paths are resolved from the configured `explorviz.gitanalysis.remote.storage-path`, which defaults to `cloned-repositories`.
+Requests to the REST API (`repoPath`) are stricter: they are rejected unless the path lies inside that folder.
 
 ### explorviz.gitanalysis.remote.storage-path
 

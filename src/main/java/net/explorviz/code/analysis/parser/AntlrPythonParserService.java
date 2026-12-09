@@ -31,7 +31,7 @@ public class AntlrPythonParserService {
       final CharStream charStream = CharStreams.fromString(fileContent);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Python file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Python file content", fileName, e);
       return null;
     }
   }
@@ -47,7 +47,7 @@ public class AntlrPythonParserService {
       LOGGER.error("Failed to read Python file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Python file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Python file", pathToFile, e);
       return null;
     }
   }

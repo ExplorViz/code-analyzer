@@ -31,7 +31,7 @@ public class AntlrPhpParserService {
       final CharStream charStream = CharStreams.fromString(fileContent, fileName);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse PHP file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse PHP file content", fileName, e);
       return null;
     }
   }
@@ -47,7 +47,7 @@ public class AntlrPhpParserService {
       LOGGER.error("Failed to read PHP file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse PHP file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse PHP file", pathToFile, e);
       return null;
     }
   }

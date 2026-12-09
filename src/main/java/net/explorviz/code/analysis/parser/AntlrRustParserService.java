@@ -31,7 +31,7 @@ public class AntlrRustParserService {
       final CharStream charStream = CharStreams.fromString(fileContent, fileName);
       return parse(charStream, fileName, fileHash);
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Rust file content for {}: {}", fileName, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Rust file content", fileName, e);
       return null;
     }
   }
@@ -47,7 +47,7 @@ public class AntlrRustParserService {
       LOGGER.error("Failed to read Rust file {}: {}", pathToFile, e.getMessage());
       throw e;
     } catch (Exception e) {
-      LOGGER.warn("Failed to parse Rust file {}: {}", pathToFile, e.getMessage());
+      AntlrParserUtils.logParseFailure(LOGGER, "Failed to parse Rust file", pathToFile, e);
       return null;
     }
   }
