@@ -81,8 +81,9 @@ public class ConcurrentAnalysisService {
   }
 
   /**
-   * Queues an analysis and marks it as pending. Once the analysis has stopped, its status is set to
-   * finished, failed or cancelled before the returned future completes.
+   * Queues an analysis and marks it as pending until the worker picks it up. Once the analysis has
+   * stopped, its status is set to finished, failed or cancelled before the returned future
+   * completes.
    *
    * @param config the analysis configuration; its landscape token identifies the job
    * @param exporter the exporter for the results
@@ -129,6 +130,9 @@ public class ConcurrentAnalysisService {
     Throwable failure = null;
     try {
       LOGGER.info("⚙️  Processing analysis request for repository: {}", repoUrl);
+      // Pending means waiting in the queue. Cloning can take long, so the job counts as running
+      // from here on; the totals follow once the commits to analyze are known.
+      analysisStatusService.markRunning(landscapeToken, 0, 0);
       analysisService.analyzeAndSendRepo(config, exporter);
       analysisStatusService.markFinished(landscapeToken);
       LOGGER.info("✅ Completed analysis for repository: {}", repoUrl);

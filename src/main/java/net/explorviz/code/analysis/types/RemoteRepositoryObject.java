@@ -2,6 +2,7 @@ package net.explorviz.code.analysis.types;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import org.eclipse.jgit.transport.CredentialsProvider;
 
 /** Storage Object to abstract the remote repository's url and storage path. */
@@ -12,6 +13,7 @@ public class RemoteRepositoryObject {
   private String branchName;
   private Integer cloneDepth;
   private CredentialsProvider credentialsProvider;
+  private BooleanSupplier cancellationCheck = () -> false;
 
   /**
    * Create new RemoteRepositoryObject holding data for cloning remote repository.
@@ -98,5 +100,18 @@ public class RemoteRepositoryObject {
 
   public void setCloneDepth(final Integer cloneDepth) {
     this.cloneDepth = cloneDepth;
+  }
+
+  public BooleanSupplier getCancellationCheck() {
+    return cancellationCheck;
+  }
+
+  /**
+   * Sets the check that is polled while cloning; the clone is aborted once it returns true.
+   *
+   * @param cancellationCheck returns true if the clone should be aborted
+   */
+  public void setCancellationCheck(final BooleanSupplier cancellationCheck) {
+    this.cancellationCheck = cancellationCheck;
   }
 }

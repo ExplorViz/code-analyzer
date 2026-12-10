@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import net.explorviz.code.analysis.FileIO;
 import net.explorviz.code.analysis.exceptions.PropertyNotDefinedException;
 import net.explorviz.code.analysis.service.AnalysisConfig;
@@ -42,6 +43,7 @@ import org.eclipse.jgit.errors.IncorrectObjectTypeException;
 import org.eclipse.jgit.errors.MissingObjectException;
 import org.eclipse.jgit.errors.RevisionSyntaxException;
 import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.EmptyProgressMonitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectLoader;
 import org.eclipse.jgit.lib.ObjectReader;
@@ -276,6 +278,14 @@ public class GitRepositoryHandler {
               .setCredentialsProvider(remoteRepositoryObject.getCredentialsProvider())
               .setDirectory(new File(repoPath))
               .setCloneAllBranches(false)
+              // JGit polls the monitor while fetching and checking out, which aborts the clone.
+              .setProgressMonitor(
+                  new EmptyProgressMonitor() {
+                    @Override
+                    public boolean isCancelled() {
+                      return remoteRepositoryObject.getCancellationCheck().getAsBoolean();
+                    }
+                  })
               .setBranch(branchToClone != null ? branchToClone : Constants.HEAD);
 
       if (branchToClone != null) {
@@ -323,6 +333,10 @@ public class GitRepositoryHandler {
       if (LOGGER.isErrorEnabled()) {
         LOGGER.error("The repository's Url seems not right, no git repository was found there.");
       }
+      throw e;
+    } catch (GitAPIException | IOException | RuntimeException e) {
+      // E.g. a clone that was aborted through the cancellation check.
+      deleteTemporaryClone();
       throw e;
     }
   }
@@ -470,6 +484,23 @@ public class GitRepositoryHandler {
    */
   public Repository getGitRepository(AnalysisConfig config)
       throws PropertyNotDefinedException, GitAPIException, IOException {
+    return getGitRepository(config, () -> false);
+  }
+
+  /**
+   * Like {@link #getGitRepository(AnalysisConfig)}, but a clone of a remote repository is aborted
+   * with an exception once {@code cancellationCheck} returns true.
+   *
+   * @param config the analysis config
+   * @param cancellationCheck polled while cloning, returns true if the clone should be aborted
+   * @return an opened Git {@link Repository}
+   * @throws PropertyNotDefinedException gets thrown if a needed property is not present
+   * @throws GitAPIException gets thrown if the git api encounters an error
+   * @throws IOException gets thrown if JGit cannot open the Git repository.
+   */
+  public Repository getGitRepository(
+      final AnalysisConfig config, final BooleanSupplier cancellationCheck)
+      throws PropertyNotDefinedException, GitAPIException, IOException {
     if (config.repoPath().isEmpty() && config.repoRemoteUrl().isEmpty()) {
       throw new PropertyNotDefinedException("explorviz.gitanalysis.remote.url");
     }
@@ -486,14 +517,15 @@ public class GitRepositoryHandler {
     final Integer depth =
         config.commitAnalysisLimit().isPresent() ? config.commitAnalysisLimit().get() + 1 : null;
 
-    return getGitRepository(
-        config.repoPath().orElse(""),
+    final RemoteRepositoryObject remoteRepositoryObject =
         new RemoteRepositoryObject(
             config.repoRemoteUrl().orElse(""),
             repoLocalStoragePathProperty.orElse(""),
             credentialsProvider,
             config.branch().orElse(""),
-            depth));
+            depth);
+    remoteRepositoryObject.setCancellationCheck(cancellationCheck);
+    return getGitRepository(config.repoPath().orElse(""), remoteRepositoryObject);
   }
 
   /**

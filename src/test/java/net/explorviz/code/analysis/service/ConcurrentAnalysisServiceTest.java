@@ -57,6 +57,25 @@ class ConcurrentAnalysisServiceTest {
   }
 
   @Test
+  void analysisIsPendingOnlyWhileQueued() throws Exception {
+    final CompletableFuture<Void> first = submit(OTHER_TOKEN).orElseThrow();
+    analysisService.awaitStart(OTHER_TOKEN);
+    final CompletableFuture<Void> queued = submit(TOKEN).orElseThrow();
+
+    // A started analysis is running even before it reports any progress, e.g. while cloning.
+    Assertions.assertEquals(AnalysisStatusService.STATUS_RUNNING, status(OTHER_TOKEN));
+    Assertions.assertEquals(AnalysisStatusService.STATUS_PENDING, status(TOKEN));
+
+    analysisService.release(OTHER_TOKEN);
+    first.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    analysisService.awaitStart(TOKEN);
+    Assertions.assertEquals(AnalysisStatusService.STATUS_RUNNING, status(TOKEN));
+
+    analysisService.release(TOKEN);
+    queued.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+  }
+
+  @Test
   void cancellingQueuedAnalysisReleasesTokenImmediately() throws Exception {
     final CompletableFuture<Void> blocker = submit(OTHER_TOKEN).orElseThrow();
     analysisService.awaitStart(OTHER_TOKEN);

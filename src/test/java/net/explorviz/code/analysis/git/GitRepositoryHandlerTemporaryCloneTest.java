@@ -53,6 +53,23 @@ class GitRepositoryHandlerTemporaryCloneTest {
     Assertions.assertEquals(before, countTemporaryClones());
   }
 
+  @Test
+  void abortsCloneWhenCancelled() throws Exception {
+    try (Git git = Git.init().setDirectory(sourceDir.toFile()).call()) {
+      Files.writeString(sourceDir.resolve("file.txt"), "content");
+      git.add().addFilepattern("file.txt").call();
+      git.commit().setMessage("init").call();
+    }
+    final RemoteRepositoryObject remote =
+        new RemoteRepositoryObject(sourceDir.toUri().toString(), "", "");
+    remote.setCancellationCheck(() -> true);
+    final long before = countTemporaryClones();
+
+    Assertions.assertThrows(Exception.class, () -> handler.getGitRepository("", remote));
+
+    Assertions.assertEquals(before, countTemporaryClones());
+  }
+
   private static long countTemporaryClones() throws Exception {
     final Path tempRoot = Path.of(System.getProperty("java.io.tmpdir"));
     try (var entries = Files.list(tempRoot)) {

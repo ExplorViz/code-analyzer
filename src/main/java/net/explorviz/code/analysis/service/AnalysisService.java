@@ -234,7 +234,7 @@ public class AnalysisService {
       socialFuture = socialFetcherService.fetchSocialData(config, exporter, managedExecutor);
     }
 
-    try (Repository repository = this.gitRepositoryHandler.getGitRepository(config)) {
+    try (Repository repository = openRepository(config)) {
 
       final String fullBranch = repository.getFullBranch();
       final String branch = repository.getBranch();
@@ -489,6 +489,26 @@ public class AnalysisService {
     } finally {
       // The repository is closed at this point, so a clone in the temp folder can be removed.
       this.gitRepositoryHandler.deleteTemporaryClone();
+    }
+  }
+
+  /**
+   * Opens the repository, cloning it if it is remote. A cancellation aborts a running clone, whose
+   * failure is then reported as the cancellation it is.
+   */
+  private Repository openRepository(final AnalysisConfig config)
+      throws IOException, GitAPIException, PropertyNotDefinedException {
+    final String landscapeToken = config.landscapeToken();
+    try {
+      return this.gitRepositoryHandler.getGitRepository(
+          config, () -> analysisStatusService.isCancellationRequested(landscapeToken));
+    } catch (IOException | GitAPIException | RuntimeException e) {
+      if (analysisStatusService.isCancellationRequested(landscapeToken)) {
+        final AnalysisCancelledException cancelled = new AnalysisCancelledException(landscapeToken);
+        cancelled.addSuppressed(e);
+        throw cancelled;
+      }
+      throw e;
     }
   }
 
