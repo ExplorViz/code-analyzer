@@ -9,10 +9,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.explorviz.code.proto.DependencyData;
 
-
-/** 
+/**
  * Extracts the dependencies declared in pip requirements files such as {@code requirements.txt} and
- * marks those that are known AI libraries. 
+ * marks those that are known AI libraries.
  */
 public final class RequirementsFileParser {
 

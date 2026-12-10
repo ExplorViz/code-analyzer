@@ -162,10 +162,12 @@ public final class AiDependencyCatalog {
   private AiDependencyCatalog() {}
 
   /**
-   * Normalizes a Python package name, so that e.g. {@code LangChain_OpenAI} and {@code langchain-openai} refer to the same package.
-   * 
+   * Normalizes a Python package name, so that e.g. {@code LangChain_OpenAI} and {@code
+   * langchain-openai} refer to the same package.
+   *
    * @param name the package name as written
-   * @return the lower-case name with runs of {@code -}, {@code _} and {@code .} replaced by {@code -}
+   * @return the lower-case name with runs of {@code -}, {@code _} and {@code .} replaced by {@code
+   *     -}
    */
   public static String normalizeName(final String name) {
     return NAME_SEPARATORS.matcher(name).replaceAll("-").toLowerCase(Locale.ROOT);
