@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.TypeScriptFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrTypeScriptParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -15,7 +15,7 @@ class TypeScriptFileDataListenerTest {
 
   private static FileData parse(final String source, final String fileName) {
     final TypeScriptFileDataHandler handler =
-        new AntlrTypeScriptParserService().parseFileContent(source, fileName, "hash");
+        UntimedParserServices.typeScript().parseFileContent(source, fileName, "hash");
     assertNotNull(handler);
     return handler.getProtoBufObject();
   }

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.PhpFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrPhpParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.ClassType;
 import net.explorviz.code.proto.FieldData;
@@ -17,7 +17,7 @@ public class PhpFileDataListenerTest {
 
   private static FileData parse(final String code) {
     final PhpFileDataHandler handler =
-        new AntlrPhpParserService().parseFileContent(code, "app/Models/Test.php", "hash");
+        UntimedParserServices.php().parseFileContent(code, "app/Models/Test.php", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

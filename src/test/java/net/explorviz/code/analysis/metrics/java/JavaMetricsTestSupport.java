@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import net.explorviz.code.analysis.handler.JavaFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import org.junit.jupiter.api.Assertions;
@@ -18,7 +18,7 @@ final class JavaMetricsTestSupport {
 
   static FileData parse(final String source) {
     final JavaFileDataHandler handler =
-        new AntlrParserService().parseFileContent(source, "Test.java", "hash");
+        UntimedParserServices.java().parseFileContent(source, "Test.java", "hash");
     Assertions.assertNotNull(handler);
     return handler.getProtoBufObject();
   }

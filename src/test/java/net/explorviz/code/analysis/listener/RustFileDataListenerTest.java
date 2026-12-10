@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.RustFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrRustParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -17,7 +17,7 @@ public class RustFileDataListenerTest {
 
   private static FileData parse(final String code) {
     final RustFileDataHandler handler =
-        new AntlrRustParserService().parseFileContent(code, "test.rs", "hash");
+        UntimedParserServices.rust().parseFileContent(code, "test.rs", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

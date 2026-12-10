@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.explorviz.code.analysis.handler.JavaFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FieldData;
 import net.explorviz.code.proto.FileData;
@@ -19,7 +19,7 @@ public class JavaFileDataListenerTest {
 
   private static FileData parse(final String source) {
     final JavaFileDataHandler handler =
-        new AntlrParserService().parseFileContent(source, "Test.java", "hash");
+        UntimedParserServices.java().parseFileContent(source, "Test.java", "hash");
     assertNotNull(handler);
     return handler.getProtoBufObject();
   }

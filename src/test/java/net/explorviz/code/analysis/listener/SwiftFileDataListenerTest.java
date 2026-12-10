@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.SwiftFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrSwiftParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -17,7 +17,7 @@ public class SwiftFileDataListenerTest {
 
   private static SwiftFileDataHandler parseHandler(final String code) {
     final SwiftFileDataHandler handler =
-        new AntlrSwiftParserService().parseFileContent(code, "Test.swift", "hash");
+        UntimedParserServices.swift().parseFileContent(code, "Test.swift", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler;
   }

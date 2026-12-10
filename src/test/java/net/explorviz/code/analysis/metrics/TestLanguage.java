@@ -1,17 +1,7 @@
 package net.explorviz.code.analysis.metrics;
 
 import net.explorviz.code.analysis.handler.AbstractFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrCParserService;
-import net.explorviz.code.analysis.parser.AntlrCSharpParserService;
-import net.explorviz.code.analysis.parser.AntlrCppParserService;
-import net.explorviz.code.analysis.parser.AntlrGoParserService;
-import net.explorviz.code.analysis.parser.AntlrKotlinParserService;
-import net.explorviz.code.analysis.parser.AntlrParserService;
-import net.explorviz.code.analysis.parser.AntlrPhpParserService;
-import net.explorviz.code.analysis.parser.AntlrPythonParserService;
-import net.explorviz.code.analysis.parser.AntlrRustParserService;
-import net.explorviz.code.analysis.parser.AntlrSwiftParserService;
-import net.explorviz.code.analysis.parser.AntlrTypeScriptParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.FileData;
 import org.junit.jupiter.api.Assertions;
 
@@ -58,18 +48,18 @@ enum TestLanguage {
     final String file = "Test." + extension;
     final String hash = "hash";
     return switch (this) {
-      case JAVA -> new AntlrParserService().parseFileContent(source, file, hash);
-      case C -> new AntlrCParserService().parseFileContent(source, file, hash);
-      case CPP -> new AntlrCppParserService().parseFileContent(source, file, hash);
-      case CSHARP -> new AntlrCSharpParserService().parseFileContent(source, file, hash);
-      case GO -> new AntlrGoParserService().parseFileContent(source, file, hash);
+      case JAVA -> UntimedParserServices.java().parseFileContent(source, file, hash);
+      case C -> UntimedParserServices.c().parseFileContent(source, file, hash);
+      case CPP -> UntimedParserServices.cpp().parseFileContent(source, file, hash);
+      case CSHARP -> UntimedParserServices.csharp().parseFileContent(source, file, hash);
+      case GO -> UntimedParserServices.go().parseFileContent(source, file, hash);
       case JAVASCRIPT, TYPESCRIPT ->
-          new AntlrTypeScriptParserService().parseFileContent(source, file, hash);
-      case KOTLIN -> new AntlrKotlinParserService().parseFileContent(source, file, hash);
-      case PHP -> new AntlrPhpParserService().parseFileContent(source, file, hash);
-      case PYTHON -> new AntlrPythonParserService().parseFileContent(source, file, hash);
-      case RUST -> new AntlrRustParserService().parseFileContent(source, file, hash);
-      case SWIFT -> new AntlrSwiftParserService().parseFileContent(source, file, hash);
+          UntimedParserServices.typeScript().parseFileContent(source, file, hash);
+      case KOTLIN -> UntimedParserServices.kotlin().parseFileContent(source, file, hash);
+      case PHP -> UntimedParserServices.php().parseFileContent(source, file, hash);
+      case PYTHON -> UntimedParserServices.python().parseFileContent(source, file, hash);
+      case RUST -> UntimedParserServices.rust().parseFileContent(source, file, hash);
+      case SWIFT -> UntimedParserServices.swift().parseFileContent(source, file, hash);
     };
   }
 }

@@ -405,7 +405,7 @@
       "cyclomaticComplexity": 22.0,
       "averageCyclomaticComplexity": 2.75,
       "lcom4": 4.0,
-      "unmaintainabilityIndex": 33.57593552534193
+      "unmaintainabilityIndex": 33.57593552534196
     }
   }, {
     "name": "Widget",

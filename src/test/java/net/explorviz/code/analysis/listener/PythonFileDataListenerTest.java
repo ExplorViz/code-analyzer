@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.util.List;
 import net.explorviz.code.analysis.handler.PythonFileDataHandler;
 import net.explorviz.code.analysis.parser.AntlrPythonParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -33,7 +34,7 @@ public class PythonFileDataListenerTest {
             pass
         """;
 
-    final AntlrPythonParserService parser = new AntlrPythonParserService();
+    final AntlrPythonParserService parser = UntimedParserServices.python();
     final PythonFileDataHandler handler = parser.parseFileContent(pythonCode, "test.py", "test123");
 
     assertNotNull(handler, "Parser should return a handler");
@@ -66,7 +67,7 @@ public class PythonFileDataListenerTest {
 
   private static FileData parse(final String code) {
     final PythonFileDataHandler handler =
-        new AntlrPythonParserService().parseFileContent(code, "test.py", "test123");
+        UntimedParserServices.python().parseFileContent(code, "test.py", "test123");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

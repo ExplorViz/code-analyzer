@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.GoFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrGoParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -15,7 +15,7 @@ public class GoFileDataListenerTest {
 
   private static FileData parse(final String code) {
     final GoFileDataHandler handler =
-        new AntlrGoParserService().parseFileContent(code, "server.go", "hash");
+        UntimedParserServices.go().parseFileContent(code, "server.go", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

@@ -1,6 +1,6 @@
 package net.explorviz.code.analysis.metrics;
 
-import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.explorviz.code.analysis.handler.AbstractFileDataHandler;
 import net.explorviz.code.analysis.handler.ClassDataHandler;
@@ -23,8 +23,10 @@ public final class MetricsCollector {
   private final ControlFlowGrammar controlFlow;
   private final TokenGrammar tokens;
   private final MemberGrammar members;
-  private final Map<ClassDataHandler, ParserRuleContext> classes = new IdentityHashMap<>();
-  private final Map<MethodDataHandler, Function> functions = new IdentityHashMap<>();
+  // The handlers compare by identity. Insertion order keeps the floating-point sums of the class
+  // and file metrics, and thus their last digits, the same in every run.
+  private final Map<ClassDataHandler, ParserRuleContext> classes = new LinkedHashMap<>();
+  private final Map<MethodDataHandler, Function> functions = new LinkedHashMap<>();
   private Map<ParserRuleContext, FunctionMetrics> functionMetrics = Map.of();
 
   /**
@@ -85,7 +87,7 @@ public final class MetricsCollector {
   /** Adds the metrics of the classes and the file after everything else has been added. */
   public void exitFile(final AbstractFileDataHandler file) {
     final FileMetrics fileMetrics = new FileMetrics();
-    final Map<ClassDataHandler, ClassMetrics> classMetrics = new IdentityHashMap<>();
+    final Map<ClassDataHandler, ClassMetrics> classMetrics = new LinkedHashMap<>();
     if (members != null) {
       classes.keySet().forEach(c -> classMetrics.put(c, new ClassMetrics()));
     }

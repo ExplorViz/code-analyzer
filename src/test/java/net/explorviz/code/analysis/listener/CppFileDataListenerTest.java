@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.CppFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrCppParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.ClassType;
 import net.explorviz.code.proto.FieldData;
@@ -20,7 +20,7 @@ public class CppFileDataListenerTest {
 
   private static FileData parse(final String source) {
     final CppFileDataHandler handler =
-        new AntlrCppParserService().parseFileContent(source, "test.cpp", "hash");
+        UntimedParserServices.cpp().parseFileContent(source, "test.cpp", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 import net.explorviz.code.analysis.handler.CSharpFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrCSharpParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FunctionData;
@@ -17,7 +17,7 @@ public class CSharpFileDataListenerTest {
 
   private static FileData parse(final String code) {
     final CSharpFileDataHandler handler =
-        new AntlrCSharpParserService().parseFileContent(code, "Test.cs", "hash");
+        UntimedParserServices.csharp().parseFileContent(code, "Test.cs", "hash");
     assertNotNull(handler, "Parser should return a handler");
     return handler.getProtoBufObject();
   }

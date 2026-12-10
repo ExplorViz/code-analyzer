@@ -8,7 +8,7 @@ import java.util.List;
 import net.explorviz.code.analysis.antlr.generated.kotlin.KotlinLexer;
 import net.explorviz.code.analysis.antlr.generated.kotlin.KotlinParser;
 import net.explorviz.code.analysis.handler.KotlinFileDataHandler;
-import net.explorviz.code.analysis.parser.AntlrKotlinParserService;
+import net.explorviz.code.analysis.parser.UntimedParserServices;
 import net.explorviz.code.proto.ClassData;
 import net.explorviz.code.proto.ClassType;
 import net.explorviz.code.proto.FieldData;
@@ -25,7 +25,7 @@ public class KotlinFileDataListenerTest {
 
   private static FileData parse(final String source) {
     final KotlinFileDataHandler handler =
-        new AntlrKotlinParserService().parseFileContent(source, "Test.kt", "hash");
+        UntimedParserServices.kotlin().parseFileContent(source, "Test.kt", "hash");
     assertNotNull(handler);
     return handler.getProtoBufObject();
   }
