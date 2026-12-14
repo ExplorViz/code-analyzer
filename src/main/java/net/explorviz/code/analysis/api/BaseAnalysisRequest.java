@@ -33,7 +33,7 @@ public abstract class BaseAnalysisRequest {
 
   private boolean sendToRemote = true;
 
-  /** Repository configurations * */
+  /** Repository configurations. * */
   @RestForm("repoRemoteUrl")
   private String repoRemoteUrl;
 
@@ -61,7 +61,7 @@ public abstract class BaseAnalysisRequest {
   @RestForm("skipCommitsWithoutRelevantFileChanges")
   private boolean skipCommitsWithoutRelevantFileChanges = false;
 
-  /** Filter configurations * */
+  /** Filter configurations. * */
   @RestForm("includeInAnalysisExpressions")
   private String includeInAnalysisExpressions;
 
@@ -74,7 +74,7 @@ public abstract class BaseAnalysisRequest {
   @RestForm("commitSamplingPeriod")
   private String commitSamplingPeriod;
 
-  /** Analysis configurations * */
+  /** Analysis configurations. * */
   @RestForm("includeDataStructures")
   private boolean includeDataStructures = true;
 

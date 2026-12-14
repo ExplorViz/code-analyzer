@@ -10,7 +10,7 @@ import net.explorviz.code.analysis.service.CommitSamplingPeriod;
 /** Request object for triggering a Git analysis. */
 public class AnalysisRequest extends BaseAnalysisRequest {
 
-  /** Repository configurations * */
+  /** Repository configurations. * */
   private String remoteStoragePath;
 
   private String username;

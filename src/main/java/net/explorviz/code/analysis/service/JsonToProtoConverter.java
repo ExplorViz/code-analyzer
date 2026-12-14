@@ -323,11 +323,13 @@ public class JsonToProtoConverter {
         case "TS" -> {
           return Language.TYPESCRIPT;
         }
-      }
-      try {
-        return Language.valueOf(normalized);
-      } catch (IllegalArgumentException ignored) {
-        return Language.LANGUAGE_UNSPECIFIED;
+        default -> {
+          try {
+            return Language.valueOf(normalized);
+          } catch (IllegalArgumentException ignored) {
+            return Language.LANGUAGE_UNSPECIFIED;
+          }
+        }
       }
     }
     return Language.LANGUAGE_UNSPECIFIED;

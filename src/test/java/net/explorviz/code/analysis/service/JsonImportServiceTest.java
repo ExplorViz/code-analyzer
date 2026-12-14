@@ -79,7 +79,8 @@ class JsonImportServiceTest {
     when(jsonToProtoConverter.toCommitData(any(), eq("tok-1"), eq("my-repo"), eq("main")))
         .thenReturn(commit1, commit2);
     when(jsonToProtoConverter.loadFileDataForCommit(eq(appDir), any(), eq("tok-1"), eq("my-repo")))
-        .thenReturn(files1, files2);
+        .thenReturn(files1)
+        .thenReturn(files2);
 
     service.persistFromLocalPath(repoDir.toString());
 
