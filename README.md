@@ -106,6 +106,19 @@ If omitted the current ord default branch is used.
 The analysis always considers all commits within the branch, starting with the first commit in the repository.
 If you only want to analyze the commits since the creation of the branch, use the [start commit sha](#explorvizgitanalysisstart-commit-sha1) setting to start the analysis with the first commit of the branch.
 
+### explorviz.gitanalysis.analyze-all-branches
+
+Type: Boolean (defaults to false), environment variable `ANALYSIS_ALL_BRANCHES`, `analyzeAllBranches` in API requests
+
+If set to true, all branches of the repository are analyzed instead of only one.
+
+- The [branch](#explorvizgitanalysisbranch) (or, if omitted, the current or default branch) is analyzed first, followed by all other branches in alphabetical order.
+- Every commit is reported once, for the first branch that contains it. A branch that forked from `main` therefore only contributes the commits that were made on it, and its first commit is linked to the commit of `main` it forked from. Branches without commits of their own, e.g. branches that were merged with a fast-forward, are skipped.
+- If only first-parent commits are analyzed (`explorviz.gitanalysis.first-parent-commits-only`, the default), the commits of a branch are those of its first-parent chain. The commits of a merged branch are then reported for that branch, as long as the branch still exists.
+- Remote repositories are cloned with all of their branches. For local repositories, the local branches and the remote-tracking branches without a local counterpart are analyzed, so branches that were never fetched are not available.
+- The [start commit](#explorvizgitanalysisstart-commit-sha1) and [end commit](#explorvizgitanalysisend-commit-sha1) only apply to the branch that is analyzed first. A commit analysis limit and commit sampling apply to each branch separately.
+- If the analysis resumes from the state of the remote (CI mode), the latest persisted commit is requested for every branch.
+
 ### explorviz.gitanalysis.remote.username
 
 Type: String or empty

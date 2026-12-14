@@ -31,6 +31,11 @@ import java.util.Set;
  *
  * <p>Commits outside of the walk range are ancestors of the start commit. They are assumed to be
  * known to the receiver only when the analysis resumes from an already persisted start commit.
+ *
+ * <p>When several branches are analyzed, the walk ranges of all branches are added to one tracker,
+ * so that the first commit of a branch is diffed against the commit of another branch it forked
+ * from. As only some of the branches may resume a persisted analysis, the commits outside of the
+ * walk ranges that are known to the receiver are then marked as persisted explicitly.
  */
 final class PersistedCommitTracker {
 
@@ -52,10 +57,20 @@ final class PersistedCommitTracker {
       final List<CommitWalkEntry> commitsInWalkRange,
       final boolean commitsOutsideWalkRangeArePersisted) {
     this.commitsInWalkRange = new HashSet<>(commitsInWalkRange.size() * 2);
+    addWalkRange(commitsInWalkRange);
+    this.commitsOutsideWalkRangeArePersisted = commitsOutsideWalkRangeArePersisted;
+  }
+
+  /**
+   * Adds the commits of the walk range of a further branch.
+   *
+   * @param commitsInWalkRange hashes of all commits of the walk range, including commits that are
+   *     not processed because of the analysis limit
+   */
+  /* package */ void addWalkRange(final List<CommitWalkEntry> commitsInWalkRange) {
     for (final CommitWalkEntry entry : commitsInWalkRange) {
       this.commitsInWalkRange.add(entry.hash());
     }
-    this.commitsOutsideWalkRangeArePersisted = commitsOutsideWalkRangeArePersisted;
   }
 
   /**

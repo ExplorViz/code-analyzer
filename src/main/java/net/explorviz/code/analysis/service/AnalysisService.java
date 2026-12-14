@@ -58,6 +58,7 @@ import net.explorviz.code.analysis.parser.AntlrPythonParserService;
 import net.explorviz.code.analysis.parser.AntlrRustParserService;
 import net.explorviz.code.analysis.parser.AntlrSwiftParserService;
 import net.explorviz.code.analysis.parser.AntlrTypeScriptParserService;
+import net.explorviz.code.analysis.types.BranchRef;
 import net.explorviz.code.analysis.types.FileDescriptor;
 import net.explorviz.code.analysis.types.FileDiff;
 import net.explorviz.code.analysis.types.RenamedFile;
@@ -68,6 +69,7 @@ import net.explorviz.code.proto.StateData;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.errors.LargeObjectException;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
@@ -240,234 +242,66 @@ public class AnalysisService {
       final String branch = repository.getBranch();
       final String repositoryUrl = resolveRepositoryUrl(config, repository);
 
-      final AnalysisStartContext analysisStartContext =
-          initializeRemoteStateAndResolveStart(config, exporter, branch, repositoryUrl);
-      final Optional<String> startCommit = analysisStartContext.startCommit();
+      final BranchAnalysisPlan primaryBranchPlan =
+          planBranchAnalysis(
+              config, exporter, repository, branch, fullBranch, repositoryUrl, true, List.of());
+      // When all branches are analyzed, the commits known to the receiver are marked explicitly.
+      final PersistedCommitTracker persistedCommits =
+          new PersistedCommitTracker(
+              primaryBranchPlan.commitsInRange(),
+              !config.analyzeAllBranches() && primaryBranchPlan.resumesPersistedAnalysis());
+      final List<BranchAnalysisPlan> branchPlans = new ArrayList<>();
+      branchPlans.add(primaryBranchPlan);
+      if (config.analyzeAllBranches()) {
+        branchPlans.addAll(
+            planAnalysisOfOtherBranches(
+                config, exporter, repository, primaryBranchPlan, repositoryUrl, persistedCommits));
+      }
 
-      final Optional<String> endCommit =
-          exporter.isRemote() ? Optional.empty() : withoutNullCommitHash(config.endCommit());
-
-      checkIfCommitsAreReachable(repository, startCommit, endCommit, fullBranch);
-
-      final List<CommitWalkEntry> commitsInRange =
-          collectCommitWalkEntries(
-              repository,
-              fullBranch,
-              startCommit,
-              endCommit,
-              exporter.isRemote(),
-              config.firstParentCommitsOnly());
-      final int totalCommitsInRange = commitsInRange.size();
       final boolean commitSamplingEnabled = CommitSampler.isEnabled(config);
-
-      CommitRangeSelection commitRangeSelection =
-          resolveCommitRangeSelection(totalCommitsInRange, config);
-      commitRangeSelection =
-          adjustSkipForShallowCloneBoundary(
-              repository, commitsInRange, commitRangeSelection, config);
-
-      final int commitsToAnalyze = commitRangeSelection.commitsToAnalyze();
-      final int commitsToSkipBeforeAnalyzing = commitRangeSelection.commitsToSkipBeforeAnalyzing();
-      final List<CommitWalkEntry> commitsToProcess =
-          commitsInRange.subList(commitsToSkipBeforeAnalyzing, totalCommitsInRange);
-      final List<Integer> commitTimesForSampling =
-          commitsToProcess.stream().map(CommitWalkEntry::commitTime).toList();
-      final Set<Integer> fullyAnalyzedCommitIndices =
-          CommitSampler.selectFullyAnalyzedIndicesFromCommitTimes(commitTimesForSampling, config);
-      final int commitsForProgressTracking =
-          commitSamplingEnabled ? commitsToProcess.size() : commitsToAnalyze;
-
-      if (commitSamplingEnabled) {
-        LOGGER.info(
-            "Commit sampling enabled: walking {} commits, fully analyzing {} of them",
-            commitsToProcess.size(),
-            fullyAnalyzedCommitIndices.size());
-      } else {
-        LOGGER.info("Total commits to analyze: {}", commitsToAnalyze);
+      int commitsForProgressTracking = 0;
+      for (final BranchAnalysisPlan branchPlan : branchPlans) {
+        commitsForProgressTracking +=
+            commitSamplingEnabled
+                ? branchPlan.commitsToProcess().size()
+                : branchPlan.commitsToAnalyze();
       }
       analysisStatusService.markRunning(config.landscapeToken(), commitsForProgressTracking, 0);
 
       // find start and end dates for social analysis
-      final List<CommitWalkEntry> analyzedCommits =
-          commitSamplingEnabled
-              ? commitsToProcess
-              : commitsInRange.subList(commitsToSkipBeforeAnalyzing, totalCommitsInRange);
-      if (config.syncSocialWindow() && !analyzedCommits.isEmpty()) {
+      if (config.syncSocialWindow()) {
         long min = Long.MAX_VALUE;
         long max = Long.MIN_VALUE;
-        for (final CommitWalkEntry walkEntry : analyzedCommits) {
-          final int t = walkEntry.commitTime();
-          min = Math.min(min, t);
-          max = Math.max(max, t);
+        for (final BranchAnalysisPlan branchPlan : branchPlans) {
+          for (final CommitWalkEntry walkEntry : branchPlan.commitsToProcess()) {
+            final int t = walkEntry.commitTime();
+            min = Math.min(min, t);
+            max = Math.max(max, t);
+          }
         }
-        final Date socialStart = new Date(min * 1000L);
-        final Date socialEnd = new Date(max * 1000L);
-        socialFuture =
-            socialFetcherService.fetchSocialData(
-                config, exporter, managedExecutor, socialStart, socialEnd);
+        if (min <= max) {
+          final Date socialStart = new Date(min * 1000L);
+          final Date socialEnd = new Date(max * 1000L);
+          socialFuture =
+              socialFetcherService.fetchSocialData(
+                  config, exporter, managedExecutor, socialStart, socialEnd);
+        }
       }
 
-      final Map<ObjectId, List<String>> tagsByCommitId = buildTagsByCommitId(repository);
+      final CommitAnalysisContext context =
+          new CommitAnalysisContext(
+              config,
+              exporter,
+              repository,
+              persistedCommits,
+              buildTagsByCommitId(repository),
+              // Pre-compile patterns
+              compileMatchers(config.includeInAnalysisExpressions()),
+              compileMatchers(config.excludeFromAnalysisExpressions()));
 
-      // Pre-compile patterns
-      final List<java.nio.file.PathMatcher> restrictMatchers =
-          compileMatchers(config.includeInAnalysisExpressions());
-      final List<java.nio.file.PathMatcher> excludeMatchers =
-          compileMatchers(config.excludeFromAnalysisExpressions());
-
-      // Ancestors of a start commit are only known to the receiver when it resumes a persisted
-      // analysis; locally, the start commit itself is the first commit that gets analyzed.
-      final boolean resumesPersistedAnalysis =
-          exporter.isRemote() && startCommit.filter(hash -> !hash.isBlank()).isPresent();
-      final PersistedCommitTracker persistedCommits =
-          new PersistedCommitTracker(commitsInRange, resumesPersistedAnalysis);
       int fullAnalysisCount = 0;
-      int processedCommitCount = 0;
-      for (int index = 0; index < commitsToProcess.size(); index++) {
-        ensureNotCancelled(config.landscapeToken());
-        final CommitWalkEntry walkEntry = commitsToProcess.get(index);
-        final boolean fullyAnalyzeCommit =
-            commitSamplingEnabled && fullyAnalyzedCommitIndices.contains(index)
-                || !commitSamplingEnabled && processedCommitCount < commitsToAnalyze;
-
-        if (!fullyAnalyzeCommit && commitSamplingEnabled) {
-          LOGGER
-              .atDebug()
-              .addArgument(walkEntry.hash())
-              .log("Skipping commit not selected for sampling: {}");
-          recordSkippedCommitInWalk(config);
-          persistedCommits.markSkipped(
-              walkEntry.hash(), persistedCommits.resolveDiffBase(walkEntry.parentHashes()));
-          continue;
-        }
-
-        if (!fullyAnalyzeCommit) {
-          break;
-        }
-
-        final RevCommit commit = parseCommitWalkEntry(repository, walkEntry);
-        final Span commitSpan =
-            tracer
-                .spanBuilder("analyze commit")
-                .setAttribute(VCS_REF_HEAD_REVISION, commit.getName())
-                .setAttribute(VCS_REF_HEAD_NAME, branch)
-                .startSpan();
-        try (Scope ignored = commitSpan.makeCurrent()) {
-          LOGGER.atDebug().addArgument(commit.getName()).log("Analyzing commit: {}");
-
-          final RevCommit baseCommit =
-              resolveDiffBaseCommit(repository, walkEntry, persistedCommits);
-          final String baseCommitHash = baseCommit == null ? null : baseCommit.getName();
-          final List<String> reportedParentIds =
-              persistedCommits.resolveReportedParents(walkEntry.parentHashes(), baseCommitHash);
-
-          try {
-            if (baseCommit == null) {
-              LOGGER.info(
-                  "Commit {} of repository {} on branch {} has no analyzed parent — analyzing all"
-                      + " files",
-                  commit.getName(),
-                  config.getRepositoryName(),
-                  branch);
-            }
-
-            final FileDiff fileDiff =
-                gitRepositoryHandler.listDiff(
-                    repository,
-                    Optional.ofNullable(baseCommit),
-                    commit,
-                    config.pathRestrictionForDiff());
-
-            final List<FileDescriptor> descriptorAddedList = fileDiff.added();
-            final List<FileDescriptor> descriptorModifiedList = fileDiff.modified();
-            final List<FileDescriptor> descriptorDeletedList = fileDiff.deleted();
-
-            final GlobFilterStats globFilterStats = new GlobFilterStats();
-            globFilterStats.merge(
-                applyGlobFiltering(descriptorAddedList, restrictMatchers, excludeMatchers));
-            globFilterStats.merge(
-                applyGlobFiltering(descriptorModifiedList, restrictMatchers, excludeMatchers));
-            globFilterStats.merge(
-                applyGlobFiltering(descriptorDeletedList, restrictMatchers, excludeMatchers));
-            logGlobFilterSummary(commit.getName(), globFilterStats);
-            removeRenamesOutsideScope(fileDiff);
-
-            if (config.skipCommitsWithoutRelevantFileChanges()
-                && !hasRelevantFilteredFileChanges(
-                    descriptorAddedList, descriptorModifiedList, descriptorDeletedList)) {
-              LOGGER
-                  .atDebug()
-                  .addArgument(commit.getName())
-                  .log("Skipping commit without file changes in analysis scope: {}");
-              recordSkippedCommitInWalk(config);
-              // Within the analysis scope, the commit equals its diff base.
-              persistedCommits.markSkipped(walkEntry.hash(), baseCommitHash);
-              continue;
-            }
-
-            LOGGER
-                .atDebug()
-                .addArgument(descriptorAddedList.size())
-                .addArgument(descriptorModifiedList.size())
-                .addArgument(fileDiff.renamed().size())
-                .log("Files added: {}, files modified: {}, files renamed: {}");
-
-            final List<FileDescriptor> unchangedFiles = List.of();
-
-            final List<FileDescriptor> filesToAnalyze =
-                new ArrayList<>(descriptorAddedList.size() + descriptorModifiedList.size());
-            filesToAnalyze.addAll(descriptorAddedList);
-            filesToAnalyze.addAll(descriptorModifiedList);
-
-            analysisStatusService.setCurrentCommitFiles(
-                config.landscapeToken(), filesToAnalyze.size());
-
-            if (filesToAnalyze.isEmpty()) {
-              createCommitReport(
-                  config,
-                  commit,
-                  exporter,
-                  branch,
-                  fileDiff,
-                  unchangedFiles,
-                  tagsByCommitId,
-                  reportedParentIds);
-
-              fullAnalysisCount++;
-              processedCommitCount++;
-              analysisStatusService.incrementAnalyzedCommit(config.landscapeToken());
-              persistedCommits.markPersisted(walkEntry.hash());
-              continue;
-            }
-
-            commitAnalysis(
-                config,
-                repository,
-                commit,
-                filesToAnalyze,
-                exporter,
-                branch,
-                fileDiff,
-                unchangedFiles,
-                tagsByCommitId,
-                reportedParentIds);
-
-            fullAnalysisCount++;
-            processedCommitCount++;
-            analysisStatusService.incrementAnalyzedCommit(config.landscapeToken());
-            persistedCommits.markPersisted(walkEntry.hash());
-          } finally {
-            if (baseCommit != null) {
-              baseCommit.disposeBody();
-            }
-          }
-        } catch (final Exception e) {
-          recordFailure(commitSpan, e);
-          throw e;
-        } finally {
-          commitSpan.end();
-          commit.disposeBody();
-        }
+      for (final BranchAnalysisPlan branchPlan : branchPlans) {
+        fullAnalysisCount += analyzeBranchCommits(context, branchPlan);
       }
 
       LOGGER.atTrace().addArgument(fullAnalysisCount).log("Analyzed {} commits");
@@ -491,6 +325,381 @@ public class AnalysisService {
       this.gitRepositoryHandler.deleteTemporaryClone();
     }
   }
+
+  /**
+   * Analyzes the commits of a branch as planned and reports them.
+   *
+   * @return the number of reported commits
+   */
+  private int analyzeBranchCommits(
+      final CommitAnalysisContext context, final BranchAnalysisPlan branchPlan)
+      throws IOException, GitAPIException, NotFoundException {
+    final AnalysisConfig config = context.config();
+    final DataExporter exporter = context.exporter();
+    final Repository repository = context.repository();
+    final PersistedCommitTracker persistedCommits = context.persistedCommits();
+    final Map<ObjectId, List<String>> tagsByCommitId = context.tagsByCommitId();
+    final List<java.nio.file.PathMatcher> restrictMatchers = context.restrictMatchers();
+    final List<java.nio.file.PathMatcher> excludeMatchers = context.excludeMatchers();
+    final String branch = branchPlan.branchName();
+    final List<CommitWalkEntry> commitsToProcess = branchPlan.commitsToProcess();
+    final int commitsToAnalyze = branchPlan.commitsToAnalyze();
+    final Set<Integer> fullyAnalyzedCommitIndices = branchPlan.fullyAnalyzedCommitIndices();
+    final boolean commitSamplingEnabled = CommitSampler.isEnabled(config);
+
+    if (config.analyzeAllBranches()) {
+      LOGGER.info("Analyzing branch {}", branch);
+    }
+
+    int fullAnalysisCount = 0;
+    int processedCommitCount = 0;
+    for (int index = 0; index < commitsToProcess.size(); index++) {
+      ensureNotCancelled(config.landscapeToken());
+      final CommitWalkEntry walkEntry = commitsToProcess.get(index);
+      final boolean fullyAnalyzeCommit =
+          commitSamplingEnabled && fullyAnalyzedCommitIndices.contains(index)
+              || !commitSamplingEnabled && processedCommitCount < commitsToAnalyze;
+
+      if (!fullyAnalyzeCommit && commitSamplingEnabled) {
+        LOGGER
+            .atDebug()
+            .addArgument(walkEntry.hash())
+            .log("Skipping commit not selected for sampling: {}");
+        recordSkippedCommitInWalk(config);
+        persistedCommits.markSkipped(
+            walkEntry.hash(), persistedCommits.resolveDiffBase(walkEntry.parentHashes()));
+        continue;
+      }
+
+      if (!fullyAnalyzeCommit) {
+        break;
+      }
+
+      final RevCommit commit = parseCommitWalkEntry(repository, walkEntry);
+      final Span commitSpan =
+          tracer
+              .spanBuilder("analyze commit")
+              .setAttribute(VCS_REF_HEAD_REVISION, commit.getName())
+              .setAttribute(VCS_REF_HEAD_NAME, branch)
+              .startSpan();
+      try (Scope ignored = commitSpan.makeCurrent()) {
+        LOGGER.atDebug().addArgument(commit.getName()).log("Analyzing commit: {}");
+
+        final RevCommit baseCommit = resolveDiffBaseCommit(repository, walkEntry, persistedCommits);
+        final String baseCommitHash = baseCommit == null ? null : baseCommit.getName();
+        final List<String> reportedParentIds =
+            persistedCommits.resolveReportedParents(walkEntry.parentHashes(), baseCommitHash);
+
+        try {
+          if (baseCommit == null) {
+            LOGGER.info(
+                "Commit {} of repository {} on branch {} has no analyzed parent — analyzing all"
+                    + " files",
+                commit.getName(),
+                config.getRepositoryName(),
+                branch);
+          }
+
+          final FileDiff fileDiff =
+              gitRepositoryHandler.listDiff(
+                  repository,
+                  Optional.ofNullable(baseCommit),
+                  commit,
+                  config.pathRestrictionForDiff());
+
+          final List<FileDescriptor> descriptorAddedList = fileDiff.added();
+          final List<FileDescriptor> descriptorModifiedList = fileDiff.modified();
+          final List<FileDescriptor> descriptorDeletedList = fileDiff.deleted();
+
+          final GlobFilterStats globFilterStats = new GlobFilterStats();
+          globFilterStats.merge(
+              applyGlobFiltering(descriptorAddedList, restrictMatchers, excludeMatchers));
+          globFilterStats.merge(
+              applyGlobFiltering(descriptorModifiedList, restrictMatchers, excludeMatchers));
+          globFilterStats.merge(
+              applyGlobFiltering(descriptorDeletedList, restrictMatchers, excludeMatchers));
+          logGlobFilterSummary(commit.getName(), globFilterStats);
+          removeRenamesOutsideScope(fileDiff);
+
+          if (config.skipCommitsWithoutRelevantFileChanges()
+              && !hasRelevantFilteredFileChanges(
+                  descriptorAddedList, descriptorModifiedList, descriptorDeletedList)) {
+            LOGGER
+                .atDebug()
+                .addArgument(commit.getName())
+                .log("Skipping commit without file changes in analysis scope: {}");
+            recordSkippedCommitInWalk(config);
+            // Within the analysis scope, the commit equals its diff base.
+            persistedCommits.markSkipped(walkEntry.hash(), baseCommitHash);
+            continue;
+          }
+
+          LOGGER
+              .atDebug()
+              .addArgument(descriptorAddedList.size())
+              .addArgument(descriptorModifiedList.size())
+              .addArgument(fileDiff.renamed().size())
+              .log("Files added: {}, files modified: {}, files renamed: {}");
+
+          final List<FileDescriptor> unchangedFiles = List.of();
+
+          final List<FileDescriptor> filesToAnalyze =
+              new ArrayList<>(descriptorAddedList.size() + descriptorModifiedList.size());
+          filesToAnalyze.addAll(descriptorAddedList);
+          filesToAnalyze.addAll(descriptorModifiedList);
+
+          analysisStatusService.setCurrentCommitFiles(
+              config.landscapeToken(), filesToAnalyze.size());
+
+          if (filesToAnalyze.isEmpty()) {
+            createCommitReport(
+                config,
+                commit,
+                exporter,
+                branch,
+                fileDiff,
+                unchangedFiles,
+                tagsByCommitId,
+                reportedParentIds);
+
+            fullAnalysisCount++;
+            processedCommitCount++;
+            analysisStatusService.incrementAnalyzedCommit(config.landscapeToken());
+            persistedCommits.markPersisted(walkEntry.hash());
+            continue;
+          }
+
+          commitAnalysis(
+              config,
+              repository,
+              commit,
+              filesToAnalyze,
+              exporter,
+              branch,
+              fileDiff,
+              unchangedFiles,
+              tagsByCommitId,
+              reportedParentIds);
+
+          fullAnalysisCount++;
+          processedCommitCount++;
+          analysisStatusService.incrementAnalyzedCommit(config.landscapeToken());
+          persistedCommits.markPersisted(walkEntry.hash());
+        } finally {
+          if (baseCommit != null) {
+            baseCommit.disposeBody();
+          }
+        }
+      } catch (final Exception e) {
+        recordFailure(commitSpan, e);
+        throw e;
+      } finally {
+        commitSpan.end();
+        commit.disposeBody();
+      }
+    }
+    return fullAnalysisCount;
+  }
+
+  /**
+   * Plans the analysis of all branches but the primary one, which is analyzed first.
+   *
+   * <p>Every commit is reported for one branch only: the first branch that it is part of, see
+   * {@link BranchCommitClaims}. A further branch therefore only contributes the commits that are
+   * not part of the branches before it, and branches without such commits are left out.
+   */
+  private List<BranchAnalysisPlan> planAnalysisOfOtherBranches(
+      final AnalysisConfig config,
+      final DataExporter exporter,
+      final Repository repository,
+      final BranchAnalysisPlan primaryBranchPlan,
+      final String repositoryUrl,
+      final PersistedCommitTracker persistedCommits)
+      throws IOException, NotFoundException {
+    final List<BranchAnalysisPlan> branchPlans = new ArrayList<>();
+    final BranchCommitClaims claims = new BranchCommitClaims(config.firstParentCommitsOnly());
+    try (RevWalk claimWalk = new RevWalk(repository)) {
+      claimWalk.setRetainBody(false);
+      final ObjectId primaryTip = repository.resolve(Constants.HEAD);
+      if (primaryTip != null) {
+        markCommitsKnownToReceiver(
+            claims.claim(claimWalk, primaryTip), primaryBranchPlan, persistedCommits);
+      }
+
+      for (final BranchRef otherBranch : gitRepositoryHandler.listBranches(repository)) {
+        ensureNotCancelled(config.landscapeToken());
+        if (otherBranch.name().equals(primaryBranchPlan.branchName())) {
+          continue;
+        }
+        if (claims.isClaimed(otherBranch.tip())) {
+          LOGGER
+              .atDebug()
+              .addArgument(otherBranch.name())
+              .log("Branch {} has no commits that are not part of another branch, skipping it");
+          continue;
+        }
+
+        final BranchCommitClaims.Claim claim = claims.claim(claimWalk, otherBranch.tip());
+        final BranchAnalysisPlan branchPlan =
+            planBranchAnalysis(
+                config,
+                exporter,
+                repository,
+                otherBranch.name(),
+                otherBranch.fullName(),
+                repositoryUrl,
+                false,
+                claim.boundary().stream().map(ObjectId::getName).toList());
+        persistedCommits.addWalkRange(branchPlan.commitsInRange());
+        markCommitsKnownToReceiver(claim, branchPlan, persistedCommits);
+        branchPlans.add(branchPlan);
+      }
+    }
+    LOGGER.info(
+        "Analyzing all branches: {} in addition to {}",
+        branchPlans.stream().map(BranchAnalysisPlan::branchName).toList(),
+        primaryBranchPlan.branchName());
+    return branchPlans;
+  }
+
+  /**
+   * When the analysis of a branch resumes from an already persisted start commit, the commits of
+   * the branch that are not walked are ancestors of that start commit and known to the receiver.
+   */
+  private static void markCommitsKnownToReceiver(
+      final BranchCommitClaims.Claim claim,
+      final BranchAnalysisPlan branchPlan,
+      final PersistedCommitTracker persistedCommits) {
+    if (!branchPlan.resumesPersistedAnalysis()) {
+      return;
+    }
+    final Set<String> commitsInRange = new HashSet<>();
+    branchPlan.commitsInRange().forEach(entry -> commitsInRange.add(entry.hash()));
+    for (final ObjectId commitId : claim.commits()) {
+      if (!commitsInRange.contains(commitId.getName())) {
+        persistedCommits.markPersisted(commitId.getName());
+      }
+    }
+  }
+
+  /**
+   * Determines which commits of a branch are analyzed.
+   *
+   * @param branch the short name of the branch, which commits are reported for
+   * @param fullBranch the ref of the branch; its tip is the newest commit to analyze
+   * @param primaryBranch whether this is the configured (or current) branch. The start and end
+   *     commit of the config only apply to this branch.
+   * @param commitsOfOtherBranches commits that, like their ancestors, are part of other branches
+   *     and therefore not analyzed for this branch
+   */
+  private BranchAnalysisPlan planBranchAnalysis(
+      final AnalysisConfig config,
+      final DataExporter exporter,
+      final Repository repository,
+      final String branch,
+      final String fullBranch,
+      final String repositoryUrl,
+      final boolean primaryBranch,
+      final List<String> commitsOfOtherBranches)
+      throws IOException, NotFoundException {
+    final AnalysisStartContext analysisStartContext =
+        initializeRemoteStateAndResolveStart(config, exporter, branch, repositoryUrl);
+
+    Optional<String> startCommit = analysisStartContext.startCommit();
+    Optional<String> endCommit = Optional.empty();
+    if (primaryBranch) {
+      endCommit =
+          exporter.isRemote() ? Optional.empty() : withoutNullCommitHash(config.endCommit());
+      checkIfCommitsAreReachable(repository, startCommit, endCommit, fullBranch);
+    } else if (!exporter.isRemote() || !isCiMode()) {
+      // Only a start commit that is the persisted state of this very branch applies to it.
+      startCommit = Optional.empty();
+    } else if (this.gitRepositoryHandler.isUnreachableCommit(repository, startCommit, fullBranch)) {
+      LOGGER.warn(
+          "Persisted commit {} is not part of branch {} (anymore). Analyzing all commits of the"
+              + " branch that are not part of another branch.",
+          startCommit.orElse(""),
+          branch);
+      startCommit = Optional.empty();
+    }
+
+    final List<CommitWalkEntry> commitsInRange =
+        collectCommitWalkEntries(
+            repository,
+            fullBranch,
+            startCommit,
+            endCommit,
+            exporter.isRemote(),
+            config.firstParentCommitsOnly(),
+            commitsOfOtherBranches);
+    final int totalCommitsInRange = commitsInRange.size();
+
+    CommitRangeSelection commitRangeSelection =
+        resolveCommitRangeSelection(totalCommitsInRange, config);
+    commitRangeSelection =
+        adjustSkipForShallowCloneBoundary(repository, commitsInRange, commitRangeSelection, config);
+
+    final List<CommitWalkEntry> commitsToProcess =
+        commitsInRange.subList(
+            commitRangeSelection.commitsToSkipBeforeAnalyzing(), totalCommitsInRange);
+    final Set<Integer> fullyAnalyzedCommitIndices =
+        CommitSampler.selectFullyAnalyzedIndicesFromCommitTimes(
+            commitsToProcess.stream().map(CommitWalkEntry::commitTime).toList(), config);
+
+    if (CommitSampler.isEnabled(config)) {
+      LOGGER.info(
+          "Commit sampling enabled for branch {}: walking {} commits, fully analyzing {} of them",
+          branch,
+          commitsToProcess.size(),
+          fullyAnalyzedCommitIndices.size());
+    } else {
+      LOGGER.info(
+          "Total commits to analyze for branch {}: {}",
+          branch,
+          commitRangeSelection.commitsToAnalyze());
+    }
+
+    // Ancestors of a start commit are only known to the receiver when it resumes a persisted
+    // analysis; locally, the start commit itself is the first commit that gets analyzed.
+    final boolean resumesPersistedAnalysis =
+        exporter.isRemote() && startCommit.filter(hash -> !hash.isBlank()).isPresent();
+    return new BranchAnalysisPlan(
+        branch,
+        commitsInRange,
+        commitsToProcess,
+        commitRangeSelection.commitsToAnalyze(),
+        fullyAnalyzedCommitIndices,
+        resumesPersistedAnalysis);
+  }
+
+  /**
+   * The commits to analyze for a branch.
+   *
+   * @param branchName the short name of the branch
+   * @param commitsInRange all walked commits of the branch, oldest first
+   * @param commitsToProcess the commits of the range without those cut off by the analysis limit
+   * @param commitsToAnalyze the number of commits to analyze if commits are not sampled
+   * @param fullyAnalyzedCommitIndices indices into {@code commitsToProcess} that are analyzed if
+   *     commits are sampled
+   * @param resumesPersistedAnalysis whether the commits before the range are known to the receiver
+   */
+  private record BranchAnalysisPlan(
+      String branchName,
+      List<CommitWalkEntry> commitsInRange,
+      List<CommitWalkEntry> commitsToProcess,
+      int commitsToAnalyze,
+      Set<Integer> fullyAnalyzedCommitIndices,
+      boolean resumesPersistedAnalysis) {}
+
+  /** What the analysis of the commits of all branches of a repository has in common. */
+  private record CommitAnalysisContext(
+      AnalysisConfig config,
+      DataExporter exporter,
+      Repository repository,
+      PersistedCommitTracker persistedCommits,
+      Map<ObjectId, List<String>> tagsByCommitId,
+      List<java.nio.file.PathMatcher> restrictMatchers,
+      List<java.nio.file.PathMatcher> excludeMatchers) {}
 
   /**
    * Opens the repository, cloning it if it is remote. A cancellation aborts a running clone, whose
@@ -780,11 +989,39 @@ public class AnalysisService {
       final boolean remoteExport,
       final boolean firstParentCommitsOnly)
       throws IOException {
+    return collectCommitWalkEntries(
+        repository,
+        fullBranch,
+        startCommit,
+        endCommit,
+        remoteExport,
+        firstParentCommitsOnly,
+        List.of());
+  }
+
+  /**
+   * Like {@link #collectCommitWalkEntries(Repository, String, Optional, Optional, boolean,
+   * boolean)}, but additionally leaves out the {@code excludedCommits} and their ancestors, e.g.
+   * because they are part of other branches.
+   */
+  /* package */ List<CommitWalkEntry> collectCommitWalkEntries(
+      final Repository repository,
+      final String fullBranch,
+      final Optional<String> startCommit,
+      final Optional<String> endCommit,
+      final boolean remoteExport,
+      final boolean firstParentCommitsOnly,
+      final List<String> excludedCommits)
+      throws IOException {
     final String start = startCommit.filter(hash -> !hash.isBlank()).orElse(null);
     final String tip = endCommit.filter(hash -> !hash.isBlank()).orElse(fullBranch);
+    final List<String> excluded = new ArrayList<>(excludedCommits);
+    if (start != null) {
+      excluded.add(start);
+    }
     try (RevWalk revWalk = new RevWalk(repository)) {
       gitRepositoryHandler.configureBranchRevWalk(
-          revWalk, repository, tip, start, firstParentCommitsOnly);
+          revWalk, repository, tip, excluded, firstParentCommitsOnly);
 
       final List<CommitWalkEntry> commits = new ArrayList<>();
       if (start != null && !remoteExport) {

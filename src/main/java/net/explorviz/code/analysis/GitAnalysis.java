@@ -52,6 +52,9 @@ public class GitAnalysis {
   @ConfigProperty(name = "explorviz.gitanalysis.branch")
   /* default */ Optional<String> repositoryBranchProperty;
 
+  @ConfigProperty(name = "explorviz.gitanalysis.analyze-all-branches", defaultValue = "false")
+  /* default */ boolean analyzeAllBranchesProperty;
+
   @ConfigProperty(name = "explorviz.gitanalysis.include-in-analysis-expressions")
   /* default */ Optional<String> includeInAnalysisExpressionsProperty;
 
@@ -122,6 +125,7 @@ public class GitAnalysis {
         .gitUsername(usernameProperty)
         .gitPassword(passwordProperty)
         .branch(repositoryBranchProperty)
+        .analyzeAllBranches(analyzeAllBranchesProperty)
         .includeInAnalysisExpressions(includeInAnalysisExpressionsProperty)
         .excludeFromAnalysisExpressions(excludeFromAnalysisExpressionsProperty)
         .applicationRoot(applicationRootProperty)

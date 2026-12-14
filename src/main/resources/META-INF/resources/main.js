@@ -112,7 +112,8 @@ function resetApplicationRows() {
 function collectPayload(formData) {
   const payload = {};
   for (const [key, value] of formData.entries()) {
-    if (!value || key === "repoType") {
+    if (!value || key === "repoType" || form.elements[key]?.type === "checkbox") {
+      // Checkboxes are mapped to booleans below; their raw value ("on") is not valid JSON input.
       continue;
     }
     payload[key] = value.trim();
@@ -124,6 +125,7 @@ function collectPayload(formData) {
   payload.fetchSocialData = formData.get("fetchSocialData") !== null;
   payload.syncSocialWindow = formData.get("syncSocialWindow") !== null;
   payload.firstParentCommitsOnly = formData.get("firstParentCommitsOnly") !== null;
+  payload.analyzeAllBranches = formData.get("analyzeAllBranches") !== null;
   payload.skipCommitsWithoutRelevantFileChanges =
     formData.get("skipCommitsWithoutRelevantFileChanges") !== null;
 
@@ -309,6 +311,7 @@ function applySample() {
   form.elements.syncSocialWindow.checked = true;
   syncAnonymizeState();
   form.elements.firstParentCommitsOnly.checked = true;
+  form.elements.analyzeAllBranches.checked = false;
 
   if (applicationRowsContainer) {
     applicationRowsContainer.replaceChildren();

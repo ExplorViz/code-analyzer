@@ -14,6 +14,7 @@ public class RemoteRepositoryObject {
   private Integer cloneDepth;
   private CredentialsProvider credentialsProvider;
   private BooleanSupplier cancellationCheck = () -> false;
+  private boolean cloneAllBranches;
 
   /**
    * Create new RemoteRepositoryObject holding data for cloning remote repository.
@@ -100,6 +101,19 @@ public class RemoteRepositoryObject {
 
   public void setCloneDepth(final Integer cloneDepth) {
     this.cloneDepth = cloneDepth;
+  }
+
+  public boolean isCloneAllBranches() {
+    return cloneAllBranches;
+  }
+
+  /**
+   * Sets whether all branches are cloned instead of only the branch to analyze.
+   *
+   * @param cloneAllBranches true to clone all branches
+   */
+  public void setCloneAllBranches(final boolean cloneAllBranches) {
+    this.cloneAllBranches = cloneAllBranches;
   }
 
   public BooleanSupplier getCancellationCheck() {

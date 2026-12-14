@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +24,7 @@ import net.explorviz.code.analysis.FileIO;
 import net.explorviz.code.analysis.exceptions.PropertyNotDefinedException;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import net.explorviz.code.analysis.service.LocalRepositoryService;
+import net.explorviz.code.analysis.types.BranchRef;
 import net.explorviz.code.analysis.types.FileDescriptor;
 import net.explorviz.code.analysis.types.FileDiff;
 import net.explorviz.code.analysis.types.RemoteRepositoryObject;
@@ -277,7 +280,7 @@ public class GitRepositoryHandler {
               .setURI(checkedRepositoryUrl.getValue())
               .setCredentialsProvider(remoteRepositoryObject.getCredentialsProvider())
               .setDirectory(new File(repoPath))
-              .setCloneAllBranches(false)
+              .setCloneAllBranches(remoteRepositoryObject.isCloneAllBranches())
               // JGit polls the monitor while fetching and checking out, which aborts the clone.
               .setProgressMonitor(
                   new EmptyProgressMonitor() {
@@ -288,7 +291,9 @@ public class GitRepositoryHandler {
                   })
               .setBranch(branchToClone != null ? branchToClone : Constants.HEAD);
 
-      if (branchToClone != null) {
+      if (remoteRepositoryObject.isCloneAllBranches()) {
+        LOGGER.atInfo().log("Cloning all branches");
+      } else if (branchToClone != null) {
         cloneCommand.setBranchesToClone(
             Collections.singletonList(Constants.R_HEADS + branchToClone));
         LOGGER
@@ -525,6 +530,7 @@ public class GitRepositoryHandler {
             config.branch().orElse(""),
             depth);
     remoteRepositoryObject.setCancellationCheck(cancellationCheck);
+    remoteRepositoryObject.setCloneAllBranches(config.analyzeAllBranches());
     return getGitRepository(config.repoPath().orElse(""), remoteRepositoryObject);
   }
 
@@ -800,6 +806,54 @@ public class GitRepositoryHandler {
   }
 
   /**
+   * Lists the branches of the repository: all local branches, followed by the remote-tracking
+   * branches that have no local branch of the same name. Remote-tracking branches of {@code origin}
+   * take precedence over those of other remotes. This also covers fresh clones, in which only the
+   * checked out branch exists locally.
+   *
+   * @param repository the current repository
+   * @return the branches, sorted by name within each group, each with a unique {@link
+   *     BranchRef#name()}
+   * @throws IOException thrown if the repository cannot be read
+   */
+  public List<BranchRef> listBranches(final Repository repository) throws IOException {
+    final Map<String, BranchRef> branchesByName = new LinkedHashMap<>();
+    collectBranches(repository, Constants.R_HEADS, false, branchesByName);
+    collectBranches(
+        repository,
+        Constants.R_REMOTES + Constants.DEFAULT_REMOTE_NAME + "/",
+        false,
+        branchesByName);
+    collectBranches(repository, Constants.R_REMOTES, true, branchesByName);
+    return new ArrayList<>(branchesByName.values());
+  }
+
+  private static void collectBranches(
+      final Repository repository,
+      final String refPrefix,
+      final boolean prefixIsFollowedByRemoteName,
+      final Map<String, BranchRef> branchesByName)
+      throws IOException {
+    final List<Ref> refs = new ArrayList<>(repository.getRefDatabase().getRefsByPrefix(refPrefix));
+    refs.sort(Comparator.comparing(Ref::getName));
+    for (final Ref ref : refs) {
+      String name = ref.getName().substring(refPrefix.length());
+      if (prefixIsFollowedByRemoteName) {
+        final int remoteNameEnd = name.indexOf('/');
+        if (remoteNameEnd < 0) {
+          continue;
+        }
+        name = name.substring(remoteNameEnd + 1);
+      }
+      // A remote's HEAD is an alias of its default branch; refs of unborn branches have no commit.
+      if (ref.isSymbolic() || ref.getObjectId() == null || Constants.HEAD.equals(name)) {
+        continue;
+      }
+      branchesByName.putIfAbsent(name, new BranchRef(name, ref.getName(), ref.getObjectId()));
+    }
+  }
+
+  /**
    * Configures a {@link RevWalk} to traverse commits reachable from the branch tip and emit them in
    * topological order (oldest first, every parent before its children), matching {@code git
    * rev-list --topo-order --reverse}.
@@ -813,7 +867,7 @@ public class GitRepositoryHandler {
       final String branchRef,
       final boolean firstParentCommitsOnly)
       throws IOException {
-    configureBranchRevWalk(revWalk, repository, branchRef, null, firstParentCommitsOnly);
+    configureBranchRevWalk(revWalk, repository, branchRef, List.of(), firstParentCommitsOnly);
   }
 
   /**
@@ -834,6 +888,32 @@ public class GitRepositoryHandler {
       final String excludedRef,
       final boolean firstParentCommitsOnly)
       throws IOException {
+    configureBranchRevWalk(
+        revWalk,
+        repository,
+        tipRef,
+        excludedRef == null ? List.of() : List.of(excludedRef),
+        firstParentCommitsOnly);
+  }
+
+  /**
+   * Configures a {@link RevWalk} like {@link #configureBranchRevWalk(RevWalk, Repository, String,
+   * boolean)}, but only emits commits that are not reachable from any of the {@code excludedRefs},
+   * matching {@code git rev-list --topo-order --reverse tipRef ^excludedRef...}.
+   *
+   * @param tipRef the newest commit (or branch) of the walk
+   * @param excludedRefs the commits whose ancestors (including themselves) are excluded; blank
+   *     entries are ignored
+   * @param firstParentCommitsOnly when {@code true}, only follow first-parent links so merged
+   *     feature-branch commits are excluded
+   */
+  public void configureBranchRevWalk(
+      final RevWalk revWalk,
+      final Repository repository,
+      final String tipRef,
+      final Collection<String> excludedRefs,
+      final boolean firstParentCommitsOnly)
+      throws IOException {
     // RevWalk#sort(RevSort) replaces all previously selected strategies, so REVERSE must be added.
     revWalk.sort(RevSort.TOPO);
     revWalk.sort(RevSort.REVERSE, true);
@@ -844,8 +924,10 @@ public class GitRepositoryHandler {
     LOGGER.atTrace().addArgument(tipRef).log("Walking branch: {}");
 
     revWalk.markStart(revWalk.parseCommit(resolveCommitId(repository, tipRef)));
-    if (excludedRef != null && !excludedRef.isBlank()) {
-      revWalk.markUninteresting(revWalk.parseCommit(resolveCommitId(repository, excludedRef)));
+    for (final String excludedRef : excludedRefs) {
+      if (excludedRef != null && !excludedRef.isBlank()) {
+        revWalk.markUninteresting(revWalk.parseCommit(resolveCommitId(repository, excludedRef)));
+      }
     }
   }
 

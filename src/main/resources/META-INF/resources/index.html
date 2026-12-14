@@ -191,6 +191,21 @@
                 <option value="">Select a repository first</option>
               </select>
             </label>
+            <label class="toggle" style="grid-column: 1 / -1">
+              <input name="analyzeAllBranches" type="checkbox" />
+              <span class="label-header">
+                Analyze All Branches
+                <span class="tooltip-container">
+                  <span class="tooltip-icon">?</span>
+                  <span class="tooltip-text"
+                    >When enabled, all branches of the repository are analyzed. The branch given above is analyzed
+                    first, followed by the other branches in alphabetical order. Every commit is reported once, for
+                    the first branch that contains it. Start commit and end commit only apply to the branch given
+                    above; the commit count applies to each branch.</span
+                  >
+                </span>
+              </span>
+            </label>
             <label>
               <span class="label-header">
                 Start Commit

@@ -37,6 +37,7 @@ public class AnalysisRequest {
   private String username;
   private String password;
   private String branch;
+  private boolean analyzeAllBranches = false;
   private String includeInAnalysisExpressions;
   private String excludeFromAnalysisExpressions;
 
@@ -102,6 +103,14 @@ public class AnalysisRequest {
 
   public void setBranch(final String branch) {
     this.branch = branch;
+  }
+
+  public boolean isAnalyzeAllBranches() {
+    return analyzeAllBranches;
+  }
+
+  public void setAnalyzeAllBranches(final boolean analyzeAllBranches) {
+    this.analyzeAllBranches = analyzeAllBranches;
   }
 
   public String getIncludeInAnalysisExpressions() {
@@ -297,6 +306,7 @@ public class AnalysisRequest {
             .gitUsername(Optional.ofNullable(username))
             .gitPassword(Optional.ofNullable(password))
             .branch(Optional.ofNullable(branch))
+            .analyzeAllBranches(analyzeAllBranches)
             .includeInAnalysisExpressions(Optional.ofNullable(includeInAnalysisExpressions))
             .excludeFromAnalysisExpressions(Optional.ofNullable(excludeFromAnalysisExpressions))
             .includeDataStructures(includeDataStructures)

@@ -13,6 +13,7 @@ public record AnalysisConfig(
     Optional<String> gitUsername,
     Optional<String> gitPassword,
     Optional<String> branch,
+    boolean analyzeAllBranches,
     Optional<String> includeInAnalysisExpressions,
     Optional<String> excludeFromAnalysisExpressions,
     List<ApplicationPath> applicationPaths,
@@ -89,6 +90,7 @@ public record AnalysisConfig(
     private Optional<String> gitUsername = Optional.empty();
     private Optional<String> gitPassword = Optional.empty();
     private Optional<String> branch = Optional.empty();
+    private boolean analyzeAllBranches = false;
 
     private Optional<String> includeInAnalysisExpressions = Optional.empty();
     private Optional<String> excludeFromAnalysisExpressions = Optional.empty();
@@ -134,6 +136,17 @@ public record AnalysisConfig(
 
     public Builder branch(final Optional<String> branch) {
       this.branch = branch;
+      return this;
+    }
+
+    /**
+     * Whether all branches of the repository are analyzed instead of only {@link #branch}.
+     *
+     * @param analyzeAllBranches true to analyze all branches
+     * @return this builder
+     */
+    public Builder analyzeAllBranches(final boolean analyzeAllBranches) {
+      this.analyzeAllBranches = analyzeAllBranches;
       return this;
     }
 
@@ -251,6 +264,7 @@ public record AnalysisConfig(
           gitUsername,
           gitPassword,
           branch,
+          analyzeAllBranches,
           includeInAnalysisExpressions,
           excludeFromAnalysisExpressions,
           paths,
