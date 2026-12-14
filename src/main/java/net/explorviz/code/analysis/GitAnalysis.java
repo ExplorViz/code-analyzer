@@ -168,7 +168,8 @@ public class GitAnalysis {
       exporter = grpcExporter;
     } else {
       exporter =
-          new JsonExporter(config.getRepositoryName(), applicationNameProperty, exportTargetPath.orElse(null));
+          new JsonExporter(
+              config.getRepositoryName(), applicationNameProperty, exportTargetPath.orElse(null));
     }
     if (anonymizeProperty) {
       exporter = new AnonymizingExporter(exporter, pseudonymizer);

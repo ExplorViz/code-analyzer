@@ -10,8 +10,9 @@ import net.explorviz.code.analysis.service.CommitSamplingPeriod;
 /** Request object for triggering a Git analysis. */
 public class AnalysisRequest extends BaseAnalysisRequest {
 
-  /** Repository configurations **/
+  /** Repository configurations * */
   private String remoteStoragePath;
+
   private String username;
   private String password;
 
@@ -73,14 +74,17 @@ public class AnalysisRequest extends BaseAnalysisRequest {
             .gitUsername(Optional.ofNullable(username))
             .gitPassword(Optional.ofNullable(password))
             .branch(Optional.ofNullable(this.getBranch()))
-            .includeInAnalysisExpressions(Optional.ofNullable(this.getIncludeInAnalysisExpressions()))
-            .excludeFromAnalysisExpressions(Optional.ofNullable(this.getExcludeFromAnalysisExpressions()))
+            .includeInAnalysisExpressions(
+                Optional.ofNullable(this.getIncludeInAnalysisExpressions()))
+            .excludeFromAnalysisExpressions(
+                Optional.ofNullable(this.getExcludeFromAnalysisExpressions()))
             .includeDataStructures(this.isIncludeDataStructures())
             .startCommit(Optional.ofNullable(this.getStartCommit()))
             .endCommit(Optional.ofNullable(this.getEndCommit()))
             .commitAnalysisLimit(Optional.ofNullable(this.getCommitAnalysisLimit()))
             .commitSamplingInterval(Optional.ofNullable(this.getCommitSamplingInterval()))
-            .commitSamplingPeriod(CommitSamplingPeriod.fromConfigValue(this.getCommitSamplingPeriod()))
+            .commitSamplingPeriod(
+                CommitSamplingPeriod.fromConfigValue(this.getCommitSamplingPeriod()))
             .maxLocForFullAnalysis(Optional.ofNullable(this.getMaxLocForFullAnalysis()))
             .firstParentCommitsOnly(this.isFirstParentCommitsOnly())
             .skipCommitsWithoutRelevantFileChanges(this.isSkipCommitsWithoutRelevantFileChanges())

@@ -1,7 +1,6 @@
 package net.explorviz.code.analysis.api;
 
 import io.smallrye.common.annotation.Blocking;
-import io.smallrye.common.annotation.NonBlocking;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -9,6 +8,13 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 import net.explorviz.code.analysis.export.DataExporter;
 import net.explorviz.code.analysis.export.GrpcExporter;
 import net.explorviz.code.analysis.service.AnalysisConfig;
@@ -16,19 +22,6 @@ import net.explorviz.code.analysis.service.ConcurrentAnalysisService;
 import net.explorviz.code.analysis.service.LocalRepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.io.File;
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.Comparator;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.nio.file.Path;
-import java.util.stream.Stream;
 
 @jakarta.ws.rs.Path("/api/analysis/extension")
 public class ExtensionResource {
@@ -41,9 +34,7 @@ public class ExtensionResource {
 
   @Inject /* default */ LocalRepositoryService localRepositoryService;
 
-
-  public record AnalysisResponse(String status, String landscapeToken) {
-  }
+  public record AnalysisResponse(String status, String landscapeToken) {}
 
   @POST
   @jakarta.ws.rs.Path("/trigger")
@@ -60,7 +51,10 @@ public class ExtensionResource {
 
     try {
       Path bundleFile = request.getBundle().uploadedFile();
-      Path targetDir = localRepositoryService.getCloneRoot().resolve(sanitizeSegment(request.getLandscapeToken()));
+      Path targetDir =
+          localRepositoryService
+              .getCloneRoot()
+              .resolve(sanitizeSegment(request.getLandscapeToken()));
 
       cloneBundleToDirectory(bundleFile, targetDir);
       request.setRepoPath(targetDir.toString());
@@ -103,12 +97,12 @@ public class ExtensionResource {
 
     Files.createDirectories(targetDir.getParent());
 
-    ProcessBuilder pb = new ProcessBuilder(
-        "git",
-        "clone",
-        bundleFile.toAbsolutePath().toString(),
-        targetDir.toAbsolutePath().toString()
-    );
+    ProcessBuilder pb =
+        new ProcessBuilder(
+            "git",
+            "clone",
+            bundleFile.toAbsolutePath().toString(),
+            targetDir.toAbsolutePath().toString());
 
     Process process = pb.start();
     String output = new String(process.getInputStream().readAllBytes());

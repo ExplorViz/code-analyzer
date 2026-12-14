@@ -3,14 +3,14 @@ package net.explorviz.code.analysis.api;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import net.explorviz.code.analysis.service.ApplicationPath;
 import net.explorviz.code.analysis.service.CommitSamplingPeriod;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 public class ExtensionRequest extends BaseAnalysisRequest {
 
@@ -55,8 +55,7 @@ public class ExtensionRequest extends BaseAnalysisRequest {
         && !this.applicationsJson.isBlank()) {
       ObjectMapper mapper = new ObjectMapper();
       effectiveApps =
-          mapper.readValue(
-              this.applicationsJson, new TypeReference<List<ApplicationSpec>>() {});
+          mapper.readValue(this.applicationsJson, new TypeReference<List<ApplicationSpec>>() {});
     }
 
     final List<ApplicationPath> paths = new ArrayList<>();
@@ -77,14 +76,17 @@ public class ExtensionRequest extends BaseAnalysisRequest {
             .gitUsername(Optional.empty())
             .gitPassword(Optional.empty())
             .branch(Optional.ofNullable(this.getBranch()))
-            .includeInAnalysisExpressions(Optional.ofNullable(this.getIncludeInAnalysisExpressions()))
-            .excludeFromAnalysisExpressions(Optional.ofNullable(this.getExcludeFromAnalysisExpressions()))
+            .includeInAnalysisExpressions(
+                Optional.ofNullable(this.getIncludeInAnalysisExpressions()))
+            .excludeFromAnalysisExpressions(
+                Optional.ofNullable(this.getExcludeFromAnalysisExpressions()))
             .includeDataStructures(this.isIncludeDataStructures())
             .startCommit(Optional.ofNullable(this.getStartCommit()))
             .endCommit(Optional.ofNullable(this.getEndCommit()))
             .commitAnalysisLimit(Optional.ofNullable(this.getCommitAnalysisLimit()))
             .commitSamplingInterval(Optional.ofNullable(this.getCommitSamplingInterval()))
-            .commitSamplingPeriod(CommitSamplingPeriod.fromConfigValue(this.getCommitSamplingPeriod()))
+            .commitSamplingPeriod(
+                CommitSamplingPeriod.fromConfigValue(this.getCommitSamplingPeriod()))
             .maxLocForFullAnalysis(Optional.ofNullable(this.getMaxLocForFullAnalysis()))
             .firstParentCommitsOnly(this.isFirstParentCommitsOnly())
             .skipCommitsWithoutRelevantFileChanges(this.isSkipCommitsWithoutRelevantFileChanges())
@@ -104,8 +106,7 @@ public class ExtensionRequest extends BaseAnalysisRequest {
       String resolvedName = applicationName != null ? applicationName.trim() : "";
       if (resolvedName.isEmpty()) {
         resolvedName =
-            AnalysisConfig.deriveRepositoryName(
-                Optional.ofNullable(repoPath), Optional.empty());
+            AnalysisConfig.deriveRepositoryName(Optional.ofNullable(repoPath), Optional.empty());
       }
       builder.applicationName(resolvedName).applicationRoot(Optional.ofNullable(applicationRoot));
     }

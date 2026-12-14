@@ -41,10 +41,8 @@ public class JsonExporter implements DataExporter {
   }
 
   public JsonExporter(
-      final String repositoryName,
-      final String applicationName,
-      final String exportTargetPath
-  ) throws IOException {
+      final String repositoryName, final String applicationName, final String exportTargetPath)
+      throws IOException {
     Path baseDirectory;
     if (exportTargetPath != null && !exportTargetPath.isBlank()) {
       baseDirectory = Path.of(exportTargetPath.trim());
@@ -58,7 +56,8 @@ public class JsonExporter implements DataExporter {
     if (applicationName == null || applicationName.isBlank()) {
       this.storageDirectory = baseDirectory.resolve(repositoryName).toString();
     } else {
-      this.storageDirectory = baseDirectory.resolve(repositoryName).resolve(applicationName).toString();
+      this.storageDirectory =
+          baseDirectory.resolve(repositoryName).resolve(applicationName).toString();
     }
 
     Files.createDirectories(Paths.get(storageDirectory));

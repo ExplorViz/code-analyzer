@@ -1,6 +1,5 @@
 package net.explorviz.code.analysis.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,7 +31,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,7 +52,6 @@ class JsonImportServiceTest {
     service.jsonToProtoConverter = jsonToProtoConverter;
   }
 
-
   @Test
   void persistFromLocalPath_singleApp_freshLandscape_persistsAllCommitsInOrder(
       @TempDir Path tempDir) throws Exception {
@@ -66,7 +63,12 @@ class JsonImportServiceTest {
     writeCommitReport(appDir, "c2", 1, "main", "tok-1");
 
     when(grpcExporter.getStateData(
-        eq("my-repo"), eq("main"), eq("tok-1"), eq(Map.of("my-repo", "my-repo")), eq(""), eq(true)))
+            eq("my-repo"),
+            eq("main"),
+            eq("tok-1"),
+            eq(Map.of("my-repo", "my-repo")),
+            eq(""),
+            eq(true)))
         .thenReturn(StateData.newBuilder().setCommitId("").build());
 
     CommitData commit1 = CommitData.newBuilder().setCommitId("c1").build();
@@ -100,7 +102,8 @@ class JsonImportServiceTest {
     writeCommitReport(appDir, "c3", 2, "main", "tok-1");
 
     // Remote state already has c2 (index 1) -> should only persist index 2
-    when(grpcExporter.getStateData(anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
+    when(grpcExporter.getStateData(
+            anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
         .thenReturn(StateData.newBuilder().setCommitId("c2").build());
 
     CommitData commit3 = CommitData.newBuilder().setCommitId("c3").build();
@@ -129,7 +132,8 @@ class JsonImportServiceTest {
     writeCommitReport(appA, "a1", 0, "main", "tok-multi");
     writeCommitReport(appB, "b1", 0, "main", "tok-multi");
 
-    when(grpcExporter.getStateData(anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
+    when(grpcExporter.getStateData(
+            anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
         .thenReturn(StateData.newBuilder().setCommitId("").build());
     when(jsonToProtoConverter.toCommitData(any(), anyString(), anyString(), anyString()))
         .thenReturn(CommitData.getDefaultInstance());
@@ -148,7 +152,6 @@ class JsonImportServiceTest {
             eq(false));
     verify(grpcExporter, times(2)).persistCommit(any());
   }
-
 
   @Test
   void persistFromLocalPath_throwsWhenPathDoesNotExist(@TempDir Path tempDir) {
@@ -201,7 +204,9 @@ class JsonImportServiceTest {
     Path repoDir = tempDir.resolve("repo");
     Path appDir = repoDir.resolve("app");
     Files.createDirectories(appDir);
-    Files.writeString(appDir.resolve("CommitReport_c1_1.json"), """
+    Files.writeString(
+        appDir.resolve("CommitReport_c1_1.json"),
+        """
         {"landscapeToken": "tok-1"}
         """);
 
@@ -214,13 +219,19 @@ class JsonImportServiceTest {
   @Test
   void persistFromUpload_validZip_extractsAndPersists(@TempDir Path tempDir) throws Exception {
     Path zipPath = tempDir.resolve("export.zip");
-    String commitJson = """
+    String commitJson =
+        """
         {"branchName": "main", "landscapeToken": "tok-zip", "commitId": "z1"}
         """;
     createZip(zipPath, Map.of("zip-repo/app1/CommitReport_z1_0.json", commitJson));
 
     when(grpcExporter.getStateData(
-        eq("zip-repo"), eq("main"), eq("tok-zip"), eq(Map.of("zip-repo", "zip-repo")), eq(""), eq(true)))
+            eq("zip-repo"),
+            eq("main"),
+            eq("tok-zip"),
+            eq(Map.of("zip-repo", "zip-repo")),
+            eq(""),
+            eq(true)))
         .thenReturn(StateData.newBuilder().setCommitId("").build());
     when(jsonToProtoConverter.toCommitData(any(), eq("tok-zip"), eq("zip-repo"), eq("main")))
         .thenReturn(CommitData.newBuilder().setCommitId("z1").build());

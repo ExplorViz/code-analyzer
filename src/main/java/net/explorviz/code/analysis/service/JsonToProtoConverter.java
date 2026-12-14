@@ -5,17 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Timestamp;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import net.explorviz.code.proto.ClassData;
-import net.explorviz.code.proto.ClassType;
-import net.explorviz.code.proto.CommitData;
-import net.explorviz.code.proto.ContributorData;
-import net.explorviz.code.proto.FieldData;
-import net.explorviz.code.proto.FileData;
-import net.explorviz.code.proto.FileIdentifier;
-import net.explorviz.code.proto.FileRename;
-import net.explorviz.code.proto.FunctionData;
-import net.explorviz.code.proto.Language;
-import net.explorviz.code.proto.ParameterData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +18,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.explorviz.code.proto.ClassData;
+import net.explorviz.code.proto.ClassType;
+import net.explorviz.code.proto.CommitData;
+import net.explorviz.code.proto.ContributorData;
+import net.explorviz.code.proto.FieldData;
+import net.explorviz.code.proto.FileData;
+import net.explorviz.code.proto.FileIdentifier;
+import net.explorviz.code.proto.FileRename;
+import net.explorviz.code.proto.FunctionData;
+import net.explorviz.code.proto.Language;
+import net.explorviz.code.proto.ParameterData;
 
 @ApplicationScoped
 public class JsonToProtoConverter {
@@ -41,8 +41,8 @@ public class JsonToProtoConverter {
       Path appDir,
       JsonNode commitReportJson,
       String fallbackLandscapeToken,
-      String fallbackRepoName
-  ) throws IOException {
+      String fallbackRepoName)
+      throws IOException {
     Objects.requireNonNull(appDir, "appDir must not be null");
     Objects.requireNonNull(commitReportJson, "commitReportJson must not be null");
 
@@ -119,8 +119,7 @@ public class JsonToProtoConverter {
 
     String hashSuffix = "_" + ref.fileHash() + ".json";
     try (Stream<Path> walk = Files.walk(filesRoot)) {
-      return walk
-          .filter(Files::isRegularFile)
+      return walk.filter(Files::isRegularFile)
           .filter(p -> p.getFileName().toString().endsWith(hashSuffix))
           .findFirst();
     }
@@ -130,20 +129,21 @@ public class JsonToProtoConverter {
       JsonNode json,
       String fallbackLandscapeToken,
       String fallbackRepoName,
-      String fallbackBranchName
-  ) {
+      String fallbackBranchName) {
     Objects.requireNonNull(json, "json must not be null");
 
-    String landscapeToken = firstNonBlank(textOrNull(json, "landscapeToken"), fallbackLandscapeToken);
+    String landscapeToken =
+        firstNonBlank(textOrNull(json, "landscapeToken"), fallbackLandscapeToken);
     String repoName = firstNonBlank(textOrNull(json, "repositoryName"), fallbackRepoName);
     String branchName = firstNonBlank(textOrNull(json, "branchName"), fallbackBranchName);
 
-    CommitData.Builder builder = CommitData.newBuilder()
-        .setLandscapeToken(nullToEmpty(landscapeToken))
-        .setRepositoryName(nullToEmpty(repoName))
-        .setCommitId(firstNonBlank(textOrNull(json, "commitId"), ""))
-        .setParentCommitId(firstNonBlank(textOrNull(json, "parentCommitId"), ""))
-        .setBranchName(nullToEmpty(branchName));
+    CommitData.Builder builder =
+        CommitData.newBuilder()
+            .setLandscapeToken(nullToEmpty(landscapeToken))
+            .setRepositoryName(nullToEmpty(repoName))
+            .setCommitId(firstNonBlank(textOrNull(json, "commitId"), ""))
+            .setParentCommitId(firstNonBlank(textOrNull(json, "parentCommitId"), ""))
+            .setBranchName(nullToEmpty(branchName));
 
     Timestamp authorDate = toTimestamp(json.path("authorDate"));
     if (authorDate != null) {
@@ -172,7 +172,9 @@ public class JsonToProtoConverter {
     int analysisFileCount =
         json.has("analysisFileCount") && json.path("analysisFileCount").canConvertToInt()
             ? json.path("analysisFileCount").asInt()
-            : builder.getAddedFilesCount() + builder.getModifiedFilesCount() + builder.getUnchangedFilesCount();
+            : builder.getAddedFilesCount()
+                + builder.getModifiedFilesCount()
+                + builder.getUnchangedFilesCount();
     builder.setAnalysisFileCount(analysisFileCount);
 
     return builder.build();
@@ -220,30 +222,28 @@ public class JsonToProtoConverter {
   }
 
   private static FileData toFileData(
-      JsonNode json,
-      FileRef ref,
-      String fallbackLandscapeToken,
-      String fallbackRepoName
-  ) {
-    String landscapeToken = firstNonBlank(textOrNull(json, "landscapeToken"), fallbackLandscapeToken);
+      JsonNode json, FileRef ref, String fallbackLandscapeToken, String fallbackRepoName) {
+    String landscapeToken =
+        firstNonBlank(textOrNull(json, "landscapeToken"), fallbackLandscapeToken);
     String repoName = firstNonBlank(textOrNull(json, "repositoryName"), fallbackRepoName);
     String fileHash = firstNonBlank(textOrNull(json, "fileHash"), ref.fileHash());
     String filePath = firstNonBlank(textOrNull(json, "filePath"), ref.filePath());
 
-    FileData.Builder builder = FileData.newBuilder()
-        .setLandscapeToken(landscapeToken)
-        .setRepositoryName(repoName)
-        .setFileHash(fileHash)
-        .setFilePath(filePath)
-        .setLanguage(toLanguage(json.path("language")))
-        .addAllImportNames(readStringList(json, "importNames"))
-        .addAllClasses(readClassList(json, "classes"))
-        .addAllFunctions(readFunctionList(json))
-        .putAllMetrics(readMetrics(json))
-        .setLastEditor(firstNonBlank(textOrNull(json, "lastEditor"), ""))
-        .setAddedLines(intOrZero(json, "addedLines"))
-        .setModifiedLines(intOrZero(json, "modifiedLines"))
-        .setDeletedLines(intOrZero(json, "deletedLines"));
+    FileData.Builder builder =
+        FileData.newBuilder()
+            .setLandscapeToken(landscapeToken)
+            .setRepositoryName(repoName)
+            .setFileHash(fileHash)
+            .setFilePath(filePath)
+            .setLanguage(toLanguage(json.path("language")))
+            .addAllImportNames(readStringList(json, "importNames"))
+            .addAllClasses(readClassList(json, "classes"))
+            .addAllFunctions(readFunctionList(json))
+            .putAllMetrics(readMetrics(json))
+            .setLastEditor(firstNonBlank(textOrNull(json, "lastEditor"), ""))
+            .setAddedLines(intOrZero(json, "addedLines"))
+            .setModifiedLines(intOrZero(json, "modifiedLines"))
+            .setDeletedLines(intOrZero(json, "deletedLines"));
 
     String packageName = textOrNull(json, "packageName");
     if (packageName != null) {
@@ -362,12 +362,10 @@ public class JsonToProtoConverter {
       if (!item.isObject()) {
         continue;
       }
-      FileRename.Builder renameBuilder = FileRename.newBuilder()
-          .setSimilarity(
-              item.path("similarity").canConvertToInt()
-                  ? item.path("similarity").asInt() :
-                  0
-          );
+      FileRename.Builder renameBuilder =
+          FileRename.newBuilder()
+              .setSimilarity(
+                  item.path("similarity").canConvertToInt() ? item.path("similarity").asInt() : 0);
 
       JsonNode oldNode = item.path("oldFile");
       if (oldNode.isObject()) {

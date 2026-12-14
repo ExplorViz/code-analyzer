@@ -2,10 +2,10 @@ package net.explorviz.code.analysis.api;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.ws.rs.core.MediaType;
+import java.util.List;
 import net.explorviz.code.analysis.service.AnalysisConfig;
 import org.jboss.resteasy.reactive.PartType;
 import org.jboss.resteasy.reactive.RestForm;
-import java.util.List;
 
 public abstract class BaseAnalysisRequest {
 
@@ -33,36 +33,75 @@ public abstract class BaseAnalysisRequest {
 
   private boolean sendToRemote = true;
 
-  /** Repository configurations **/
-  @RestForm("repoRemoteUrl") private String repoRemoteUrl;
-  @RestForm("repoPath") private String repoPath;
-  @RestForm("branch") private String branch;
-  @RestForm("startCommit") private String startCommit;
-  @RestForm("endCommit") private String endCommit;
-  @RestForm("commitAnalysisLimit") private Integer commitAnalysisLimit;
-  @RestForm("maxLocForFullAnalysis") private Integer maxLocForFullAnalysis;
-  @RestForm("firstParentCommitsOnly") private boolean firstParentCommitsOnly = true;
-  @RestForm("skipCommitsWithoutRelevantFileChanges") private boolean skipCommitsWithoutRelevantFileChanges = false;
+  /** Repository configurations * */
+  @RestForm("repoRemoteUrl")
+  private String repoRemoteUrl;
 
-  /** Filter configurations **/
-  @RestForm("includeInAnalysisExpressions") private String includeInAnalysisExpressions;
-  @RestForm("excludeFromAnalysisExpressions") private String excludeFromAnalysisExpressions;
-  @RestForm("commitSamplingInterval") private Integer commitSamplingInterval;
-  @RestForm("commitSamplingPeriod") private String commitSamplingPeriod;
+  @RestForm("repoPath")
+  private String repoPath;
 
-  /** Analysis configurations **/
-  @RestForm("includeDataStructures") private boolean includeDataStructures = true;
-  @RestForm("landscapeToken") private String landscapeToken = "mytokenvalue";
-  @RestForm("applicationName") private String applicationName = "";
-  @RestForm("applicationRoot") private String applicationRoot;
+  @RestForm("branch")
+  private String branch;
+
+  @RestForm("startCommit")
+  private String startCommit;
+
+  @RestForm("endCommit")
+  private String endCommit;
+
+  @RestForm("commitAnalysisLimit")
+  private Integer commitAnalysisLimit;
+
+  @RestForm("maxLocForFullAnalysis")
+  private Integer maxLocForFullAnalysis;
+
+  @RestForm("firstParentCommitsOnly")
+  private boolean firstParentCommitsOnly = true;
+
+  @RestForm("skipCommitsWithoutRelevantFileChanges")
+  private boolean skipCommitsWithoutRelevantFileChanges = false;
+
+  /** Filter configurations * */
+  @RestForm("includeInAnalysisExpressions")
+  private String includeInAnalysisExpressions;
+
+  @RestForm("excludeFromAnalysisExpressions")
+  private String excludeFromAnalysisExpressions;
+
+  @RestForm("commitSamplingInterval")
+  private Integer commitSamplingInterval;
+
+  @RestForm("commitSamplingPeriod")
+  private String commitSamplingPeriod;
+
+  /** Analysis configurations * */
+  @RestForm("includeDataStructures")
+  private boolean includeDataStructures = true;
+
+  @RestForm("landscapeToken")
+  private String landscapeToken = "mytokenvalue";
+
+  @RestForm("applicationName")
+  private String applicationName = "";
+
+  @RestForm("applicationRoot")
+  private String applicationRoot;
+
   @RestForm("applications")
   @PartType(MediaType.APPLICATION_JSON)
   private List<ApplicationSpec> applications;
 
-  @RestForm("fetchSocialData") private boolean fetchSocialData = false;
-  @RestForm("syncSocialWindow") private boolean syncSocialWindow = true;
-  @RestForm("fetchEndDate") private String fetchEndDate;
-  @RestForm("socialDataTimeFrameDays") private Integer socialDataTimeFrameDays;
+  @RestForm("fetchSocialData")
+  private boolean fetchSocialData = false;
+
+  @RestForm("syncSocialWindow")
+  private boolean syncSocialWindow = true;
+
+  @RestForm("fetchEndDate")
+  private String fetchEndDate;
+
+  @RestForm("socialDataTimeFrameDays")
+  private Integer socialDataTimeFrameDays;
 
   protected BaseAnalysisRequest() {}
 

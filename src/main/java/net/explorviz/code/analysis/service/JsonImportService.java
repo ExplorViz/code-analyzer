@@ -4,13 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import net.explorviz.code.analysis.export.GrpcExporter;
-import net.explorviz.code.proto.CommitData;
-import net.explorviz.code.proto.FileData;
-import net.explorviz.code.proto.StateData;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -31,6 +24,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import net.explorviz.code.analysis.export.GrpcExporter;
+import net.explorviz.code.proto.CommitData;
+import net.explorviz.code.proto.FileData;
+import net.explorviz.code.proto.StateData;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ApplicationScoped
 public class JsonImportService {
@@ -44,30 +44,23 @@ public class JsonImportService {
   @Inject ObjectMapper objectMapper;
   @Inject /* default */ JsonToProtoConverter jsonToProtoConverter;
 
-  public record ValidatedTree(
-      String repoName,
-      Path repoPath,
-      List<Path> appDirs) {}
+  public record ValidatedTree(String repoName, Path repoPath, List<Path> appDirs) {}
 
-  public record CommitReportContent(
-      Path filePath,
-      int index,
-      String rawJson,
-      byte[] rawBytes
-  ) {
+  public record CommitReportContent(Path filePath, int index, String rawJson, byte[] rawBytes) {
     public JsonNode asJsonTree(ObjectMapper mapper) throws IOException {
       return mapper.readTree(rawBytes);
     }
   }
 
-  public void persistFromLocalPath(final String localPath)
-      throws IOException {
+  public void persistFromLocalPath(final String localPath) throws IOException {
     ValidatedTree tree = validateJsonExportStructure(Path.of(localPath));
 
-    final String branchName = getRootFieldFromJson("branchName", tree.appDirs().getFirst())
-        .orElseThrow(() -> new IllegalArgumentException("No branch name in file"));
-    final String landscapeToken = getRootFieldFromJson("landscapeToken", tree.appDirs().getFirst())
-        .orElseThrow(() -> new IllegalArgumentException("No landscape token in file"));
+    final String branchName =
+        getRootFieldFromJson("branchName", tree.appDirs().getFirst())
+            .orElseThrow(() -> new IllegalArgumentException("No branch name in file"));
+    final String landscapeToken =
+        getRootFieldFromJson("landscapeToken", tree.appDirs().getFirst())
+            .orElseThrow(() -> new IllegalArgumentException("No landscape token in file"));
     final Map<String, String> applicationPathsMap = new LinkedHashMap<>();
     if (tree.appDirs().size() == 1) {
       applicationPathsMap.put(tree.repoName(), tree.repoName());
@@ -80,16 +73,10 @@ public class JsonImportService {
     final boolean ciMode = !"api".equals(runModeProperty);
     final StateData remoteState =
         grpcExporter.getStateData(
-            tree.repoName(),
-            branchName,
-            landscapeToken,
-            applicationPathsMap,
-            "",
-            !ciMode);
+            tree.repoName(), branchName, landscapeToken, applicationPathsMap, "", !ciMode);
 
     remoteState.getCommitId();
-    final boolean landscapeHasPersistedCommits =
-        !remoteState.getCommitId().isBlank();
+    final boolean landscapeHasPersistedCommits = !remoteState.getCommitId().isBlank();
 
     for (final Path appDir : tree.appDirs()) {
       int nextCommitFileIndex;
@@ -100,27 +87,20 @@ public class JsonImportService {
       }
 
       while (true) {
-        CommitReportContent commitReport = loadCommitReportByIndex(appDir, nextCommitFileIndex)
-            .orElse(null);
+        CommitReportContent commitReport =
+            loadCommitReportByIndex(appDir, nextCommitFileIndex).orElse(null);
         if (commitReport == null) {
           break;
         }
 
         JsonNode json = commitReport.asJsonTree(objectMapper);
-        CommitData commitData = jsonToProtoConverter.toCommitData(
-            json,
-            landscapeToken,
-            tree.repoName(),
-            branchName
-        );
+        CommitData commitData =
+            jsonToProtoConverter.toCommitData(json, landscapeToken, tree.repoName(), branchName);
         grpcExporter.persistCommit(commitData);
 
-        List<FileData> commitFileData = jsonToProtoConverter.loadFileDataForCommit(
-            appDir,
-            json,
-            landscapeToken,
-            tree.repoName()
-        );
+        List<FileData> commitFileData =
+            jsonToProtoConverter.loadFileDataForCommit(
+                appDir, json, landscapeToken, tree.repoName());
 
         grpcExporter.persistFilesBatch(commitFileData);
 
@@ -141,21 +121,20 @@ public class JsonImportService {
     }
   }
 
-  private Optional<String> getRootFieldFromJson(
-      final String fieldName,
-      final Path appDir
-  ) throws IOException {
+  private Optional<String> getRootFieldFromJson(final String fieldName, final Path appDir)
+      throws IOException {
     if (!Files.isDirectory(appDir)) {
       throw new IllegalArgumentException("Not a directory: " + appDir);
     }
 
     Optional<Path> firstJson;
     try (Stream<Path> entries = Files.list(appDir)) {
-      firstJson = entries
-          .filter(Files::isRegularFile)
-          .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
-          .filter(p -> p.getFileName().toString().startsWith("CommitReport_"))
-          .findFirst();
+      firstJson =
+          entries
+              .filter(Files::isRegularFile)
+              .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+              .filter(p -> p.getFileName().toString().startsWith("CommitReport_"))
+              .findFirst();
     }
 
     if (firstJson.isEmpty()) {
@@ -165,7 +144,8 @@ public class JsonImportService {
     JsonNode root = objectMapper.readTree(firstJson.get().toFile());
     JsonNode fieldNode = root.get(fieldName);
     if (fieldNode == null || !fieldNode.isTextual()) {
-      throw new IllegalArgumentException("Missing or non-text '" + fieldName + "' in " + firstJson.get());
+      throw new IllegalArgumentException(
+          "Missing or non-text '" + fieldName + "' in " + firstJson.get());
     }
 
     return Optional.of(fieldNode.asText());
@@ -196,10 +176,8 @@ public class JsonImportService {
     }
   }
 
-  private Optional<CommitReportContent> loadCommitReportByIndex(
-      Path appDir,
-      int index)
-  throws IOException {
+  private Optional<CommitReportContent> loadCommitReportByIndex(Path appDir, int index)
+      throws IOException {
     Objects.requireNonNull(appDir, "appDir must not be null");
     if (index < 0) {
       throw new IllegalArgumentException("Index must not be negative: " + index);
@@ -208,16 +186,16 @@ public class JsonImportService {
       throw new IllegalArgumentException("Not a directory: " + appDir);
     }
 
-    Pattern exactIndexPattern = Pattern.compile(
-        "^" + Pattern.quote("CommitReport_") + ".+_" + index + "\\.json$"
-    );
+    Pattern exactIndexPattern =
+        Pattern.compile("^" + Pattern.quote("CommitReport_") + ".+_" + index + "\\.json$");
 
     Optional<Path> match;
     try (Stream<Path> entries = Files.list(appDir)) {
-      match = entries
-          .filter(Files::isRegularFile)
-          .filter(p -> exactIndexPattern.matcher(p.getFileName().toString()).matches())
-          .findFirst();
+      match =
+          entries
+              .filter(Files::isRegularFile)
+              .filter(p -> exactIndexPattern.matcher(p.getFileName().toString()).matches())
+              .findFirst();
     }
 
     if (match.isEmpty()) {
@@ -230,7 +208,8 @@ public class JsonImportService {
     return Optional.of(new CommitReportContent(file, index, content, bytes));
   }
 
-  private static String extractZipToDirectory(final Path zipPath, final Path targetRoot) throws IOException {
+  private static String extractZipToDirectory(final Path zipPath, final Path targetRoot)
+      throws IOException {
     final Path normalizedRoot = targetRoot.toAbsolutePath().normalize();
     String expectedTopLevel = null;
 
@@ -253,7 +232,7 @@ public class JsonImportService {
           if (parts.length < 3) {
             throw new IllegalArgumentException(
                 "Zip entry must be at least '<repo-level>/<app-level>/<file.json>', got: "
-                  + entry.getName());
+                    + entry.getName());
           }
 
           final String topLevel = parts[0];
@@ -339,14 +318,16 @@ public class JsonImportService {
     try (Stream<Path> children = Files.list(normalized)) {
       List<Path> entries = children.toList();
       if (entries.isEmpty()) {
-        throw new IllegalArgumentException("Repo directory '" + repoName + "' must contain at least one app directory");
+        throw new IllegalArgumentException(
+            "Repo directory '" + repoName + "' must contain at least one app directory");
       }
       for (Path entry : entries) {
         if (!Files.isDirectory(entry)) {
           throw new IllegalArgumentException(
-              "Repo directory '" + repoName + "' contains non-directory entry: "
-                  + entry.getFileName()
-          );
+              "Repo directory '"
+                  + repoName
+                  + "' contains non-directory entry: "
+                  + entry.getFileName());
         }
       }
       appDirs = entries;
@@ -361,20 +342,21 @@ public class JsonImportService {
 
   private static void validateAppSubtree(Path appDir) throws IOException {
     try (Stream<Path> walk = Files.walk(appDir)) {
-      walk.forEach(p -> {
-        if (Files.isRegularFile(p)) {
-          String name = p.getFileName().toString().toLowerCase(Locale.ROOT);
-          if (!name.endsWith(".json")) {
-            throw new IllegalArgumentException(
-                "Only .json files are allowed under '"
-                    + appDir.getFileName()
-                    + "', found: " + p
-            );
-          }
-        } else if (!Files.isDirectory(p)) {
-          throw new IllegalArgumentException("Unsupported entry type in tree: " + p);
-        }
-      });
+      walk.forEach(
+          p -> {
+            if (Files.isRegularFile(p)) {
+              String name = p.getFileName().toString().toLowerCase(Locale.ROOT);
+              if (!name.endsWith(".json")) {
+                throw new IllegalArgumentException(
+                    "Only .json files are allowed under '"
+                        + appDir.getFileName()
+                        + "', found: "
+                        + p);
+              }
+            } else if (!Files.isDirectory(p)) {
+              throw new IllegalArgumentException("Unsupported entry type in tree: " + p);
+            }
+          });
     } catch (UncheckedIOException e) {
       throw e.getCause();
     }

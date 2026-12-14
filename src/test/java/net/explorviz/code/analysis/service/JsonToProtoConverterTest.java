@@ -39,8 +39,7 @@ class JsonToProtoConverterTest {
   @Test
   void toCommitData_throwsOnNullJson() {
     assertThrows(
-        NullPointerException.class,
-        () -> converter.toCommitData(null, "token", "repo", "main"));
+        NullPointerException.class, () -> converter.toCommitData(null, "token", "repo", "main"));
   }
 
   @Test
@@ -202,7 +201,9 @@ class JsonToProtoConverterTest {
     // 2. Fallback hash-suffix path in a nested folder (does not match filePath directly)
     Path nestedFile = appDir.resolve("nested/other/Renamed_hash2.json");
     Files.createDirectories(nestedFile.getParent());
-    Files.writeString(nestedFile, """
+    Files.writeString(
+        nestedFile,
+        """
         { "language": "TS" }
         """);
 
@@ -263,13 +264,13 @@ class JsonToProtoConverterTest {
 
   @ParameterizedTest
   @CsvSource({
-      "C#, CSHARP",
-      "C_SHARP, CSHARP",
-      "C++, CPP",
-      "JS, JAVASCRIPT",
-      "TS, TYPESCRIPT",
-      "java, JAVA",
-      "UNKNOWN_LANG, LANGUAGE_UNSPECIFIED"
+    "C#, CSHARP",
+    "C_SHARP, CSHARP",
+    "C++, CPP",
+    "JS, JAVASCRIPT",
+    "TS, TYPESCRIPT",
+    "java, JAVA",
+    "UNKNOWN_LANG, LANGUAGE_UNSPECIFIED"
   })
   void loadFileDataForCommit_mapsLanguageAliases(
       String rawLanguage, Language expected, @TempDir Path appDir) throws IOException {

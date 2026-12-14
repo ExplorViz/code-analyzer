@@ -68,9 +68,9 @@ public class AnalysisResource {
       List<ApplicationConfig> applications) {}
 
   public static class JsonImportMultipartForm {
-    @RestForm("file") public FileUpload file;
+    @RestForm("file")
+    public FileUpload file;
   }
-
 
   /**
    * Triggers a Git repository analysis with the provided configuration. The request is queued and
@@ -121,8 +121,10 @@ public class AnalysisResource {
         exporter = grpcExporter;
       } else {
         exporter =
-            new JsonExporter(config.getRepositoryName(), config.primaryApplicationNameForExport(), exportTargetPath
-                .orElse(null));
+            new JsonExporter(
+                config.getRepositoryName(),
+                config.primaryApplicationNameForExport(),
+                exportTargetPath.orElse(null));
       }
       if (request.isAnonymize()) {
         exporter = new AnonymizingExporter(exporter, pseudonymizer);
@@ -232,9 +234,7 @@ public class AnalysisResource {
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.TEXT_PLAIN)
   public Response importFromLocalPath(
-      final LocalJsonImportRequest request,
-      @Context final HttpHeaders headers
-  ) {
+      final LocalJsonImportRequest request, @Context final HttpHeaders headers) {
     try {
       jsonImportService.persistFromLocalPath(request.folderPath().trim());
 
@@ -255,9 +255,7 @@ public class AnalysisResource {
     LOGGER.info("File: {}", form != null ? form.file : null);
 
     if (form == null || form.file == null) {
-      return Response.status(Status.BAD_REQUEST)
-          .entity("Missing .zip file in 'file'.")
-          .build();
+      return Response.status(Status.BAD_REQUEST).entity("Missing .zip file in 'file'.").build();
     }
 
     final FileUpload zipUpload = form.file;
@@ -274,9 +272,7 @@ public class AnalysisResource {
       jsonImportService.persistFromUpload(zipPath);
       return Response.ok("Persisted ZIP archive successfully").build();
     } catch (IllegalArgumentException e) {
-      return Response.status(Status.BAD_REQUEST)
-          .entity(e.getMessage())
-          .build();
+      return Response.status(Status.BAD_REQUEST).entity(e.getMessage()).build();
     } catch (IOException e) {
       return Response.status(Status.INTERNAL_SERVER_ERROR)
           .entity("Failed to read uploaded ZIP archive: " + e.getMessage())
