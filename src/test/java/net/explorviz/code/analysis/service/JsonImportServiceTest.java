@@ -62,8 +62,8 @@ class JsonImportServiceTest {
     Path appDir = repoDir.resolve("app-one");
     Files.createDirectories(appDir);
 
-    writeCommitReport(appDir, "c1", 1, "main", "tok-1");
-    writeCommitReport(appDir, "c2", 2, "main", "tok-1");
+    writeCommitReport(appDir, "c1", 0, "main", "tok-1");
+    writeCommitReport(appDir, "c2", 1, "main", "tok-1");
 
     when(grpcExporter.getStateData(
         eq("my-repo"), eq("main"), eq("tok-1"), eq(Map.of("my-repo", "my-repo")), eq(""), eq(true)))
@@ -95,11 +95,11 @@ class JsonImportServiceTest {
     Path appDir = repoDir.resolve("app-one");
     Files.createDirectories(appDir);
 
-    writeCommitReport(appDir, "c1", 1, "main", "tok-1");
-    writeCommitReport(appDir, "c2", 2, "main", "tok-1");
-    writeCommitReport(appDir, "c3", 3, "main", "tok-1");
+    writeCommitReport(appDir, "c1", 0, "main", "tok-1");
+    writeCommitReport(appDir, "c2", 1, "main", "tok-1");
+    writeCommitReport(appDir, "c3", 2, "main", "tok-1");
 
-    // Remote state already has c2 (index 2) -> should only persist index 3
+    // Remote state already has c2 (index 1) -> should only persist index 2
     when(grpcExporter.getStateData(anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
         .thenReturn(StateData.newBuilder().setCommitId("c2").build());
 
@@ -126,8 +126,8 @@ class JsonImportServiceTest {
     Files.createDirectories(appA);
     Files.createDirectories(appB);
 
-    writeCommitReport(appA, "a1", 1, "main", "tok-multi");
-    writeCommitReport(appB, "b1", 1, "main", "tok-multi");
+    writeCommitReport(appA, "a1", 0, "main", "tok-multi");
+    writeCommitReport(appB, "b1", 0, "main", "tok-multi");
 
     when(grpcExporter.getStateData(anyString(), anyString(), anyString(), anyMap(), anyString(), anyBoolean()))
         .thenReturn(StateData.newBuilder().setCommitId("").build());
@@ -217,7 +217,7 @@ class JsonImportServiceTest {
     String commitJson = """
         {"branchName": "main", "landscapeToken": "tok-zip", "commitId": "z1"}
         """;
-    createZip(zipPath, Map.of("zip-repo/app1/CommitReport_z1_1.json", commitJson));
+    createZip(zipPath, Map.of("zip-repo/app1/CommitReport_z1_0.json", commitJson));
 
     when(grpcExporter.getStateData(
         eq("zip-repo"), eq("main"), eq("tok-zip"), eq(Map.of("zip-repo", "zip-repo")), eq(""), eq(true)))

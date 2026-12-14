@@ -94,9 +94,9 @@ public class JsonImportService {
     for (final Path appDir : tree.appDirs()) {
       int nextCommitFileIndex;
       if (landscapeHasPersistedCommits) {
-        nextCommitFileIndex = findIndex(appDir, remoteState.getCommitId()).orElse(0) + 1;
+        nextCommitFileIndex = findIndex(appDir, remoteState.getCommitId()).orElse(-1) + 1;
       } else {
-        nextCommitFileIndex = 1;
+        nextCommitFileIndex = 0;
       }
 
       while (true) {
