@@ -367,3 +367,22 @@ details summary {
     border-color: #f8fafc transparent transparent transparent;
   }
 }
+
+.json-folder-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-self: end;
+}
+
+.json-folder-picker-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.65rem;
+}
+
+.json-folder-picker-controls .hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}

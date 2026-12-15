@@ -43,11 +43,13 @@ By changing some settings in the `application.properties` file, it is possible t
 | explorviz.gitanalysis.branch            | ${CI_COMMIT_BRANCH:}     |
 | explorviz.gitanalysis.start-commit-sha1 | ${CI_COMMIT_BEFORE_SHA:} |
 | explorviz.gitanalysis.end-commit-sha1   | ${CI_COMMIT_SHA:}        |
+| explorviz.gitanalysis.export-target-path  | ${ANALYSIS_EXPORT_TARGET_PATH:}        |
 
 Setting the `explorviz.gitanalysis.remote.url` property is mandatory.
 The `explorviz.gitanalysis.start-commit-sha1` can be helpful if no fetching from a remote is done, as the analysis will only be performed on subsequent commits.
 The `explorviz.gitanalysis.end-commit-sha1` should not be necessary at all.
 The CI-Pipeline normally runs on the latest commit so the value of the property is always the latest commit's sha1 value, therefore leaving the property empty produces the same outcome.
+The `explorviz.gitanalysis.export-target-path` property is optional and specifies the target directory path where the exported analysis results are written. Leaving it empty skips exporting to a custom path and falls back to the default behavior.
 
 ## Settings
 

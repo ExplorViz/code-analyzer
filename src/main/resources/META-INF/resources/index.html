@@ -43,6 +43,18 @@
                 </span>
               </span>
             </label>
+            <label class="toggle">
+              <input name="repoType" type="radio" value="json-import" />
+                <span class="label-header">
+                Import Analyzed JSONs
+                <span class="tooltip-container">
+                  <span class="tooltip-icon">?</span>
+                  <span class="tooltip-text">
+                    Select a folder containing previously analyzed commit JSON files and forward them to the persistence service.
+                  </span>
+                </span>
+              </span>
+            </label>
           </div>
 
           <div class="field-grid">
@@ -107,7 +119,55 @@
               </label>
             </div>
 
-            <label style="grid-column: 1 / -1">
+            <div class="json-import-fields" style="grid-column: 1 / -1; display: none">
+              <div class="field-grid">
+                <label id="json-local-path-wrapper" style="display: none">
+                  <span class="label-header">
+                    Local Folder Path (localhost)
+                    <span class="tooltip-container">
+                      <span class="tooltip-icon">?</span>
+                      <span class="tooltip-text">
+                        Absolute path on the local machine where the analyzed commit JSON files are stored.
+                        If provided on localhost the analyzer reads directly from disk without uploading.
+                      </span>
+                    </span>
+                  </span>
+                  <input
+                      id="json-folder-path"
+                      name="jsonFolderPath"
+                      placeholder="/path/to/analyzed-commits"
+                      type="text"
+                  />
+                </label>
+
+                <div class="json-folder-picker">
+                  <span class="label-header">
+                    Select ZIP Archive
+                    <span class="tooltip-container">
+                      <span class="tooltip-icon">?</span>
+                      <span class="tooltip-text">
+                        Select a .zip archive containing the analyzed commit JSON
+                        files to upload to the import-upload endpoint.
+                      </span>
+                    </span>
+                  </span>
+                  <div class="json-folder-picker-controls">
+                    <button class="secondary" id="select-json-zip-btn" type="button">
+                      Select ZIP File…
+                    </button>
+                    <span class="hint" id="selected-json-zip-summary">No ZIP file selected</span>
+                  </div>
+                  <input
+                      accept=".zip,application/zip"
+                      id="json-zip-input"
+                      style="display: none"
+                      type="file"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <label class="repo-analysis-only" style="grid-column: 1 / -1">
               <span class="label-header">
                 Analyze Commit Count
                 <span class="tooltip-container">
@@ -120,7 +180,7 @@
               <input min="1" name="commitAnalysisLimit" placeholder="all" type="number" value="1" />
             </label>
 
-            <label class="toggle" style="grid-column: 1 / -1">
+            <label class="toggle repo-analysis-only" style="grid-column: 1 / -1">
               <input checked name="firstParentCommitsOnly" type="checkbox" />
               <span class="label-header">
                 First-Parent Commits Only
@@ -134,7 +194,7 @@
               </span>
             </label>
 
-            <label class="toggle" style="grid-column: 1 / -1">
+            <label class="toggle repo-analysis-only" style="grid-column: 1 / -1">
               <input name="skipCommitsWithoutRelevantFileChanges" type="checkbox" />
               <span class="label-header">
                 Skip Commits Without Relevant File Changes
@@ -149,7 +209,7 @@
               </span>
             </label>
 
-            <label style="grid-column: 1 / -1">
+            <label class="repo-analysis-only" style="grid-column: 1 / -1">
               <span class="label-header">
                 Max LOC for Full Analysis
                 <span class="tooltip-container">
@@ -191,7 +251,7 @@
                 <option value="">Select a repository first</option>
               </select>
             </label>
-            <label>
+            <label class="repo-analysis-only">
               <span class="label-header">
                 Start Commit
                 <span class="tooltip-container">
@@ -201,7 +261,7 @@
               </span>
               <input name="startCommit" placeholder="Oldest Commit" type="text" />
             </label>
-            <label>
+            <label class="repo-analysis-only">
               <span class="label-header">
                 End Commit
                 <span class="tooltip-container">
@@ -214,7 +274,7 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card repo-analysis-only">
           <h2>Filters</h2>
           <div class="field-grid">
             <label>
@@ -316,7 +376,7 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card repo-analysis-only">
           <h2>Analysis Configuration</h2>
           <div class="applications-editor">
             <div class="applications-heading">
@@ -346,7 +406,7 @@
               <input name="landscapeToken" placeholder="mytokenvalue" type="password" />
             </label>
           </div>
-          <div class="field-grid" style="margin-top: 1rem">
+          <div class="field-grid repo-analysis-only" style="margin-top: 1rem">
             <label>
               <span class="label-header">
                 Social Fetch End Date
@@ -371,7 +431,7 @@
             </label>
           </div>
           <div class="toggle-row">
-            <label class="toggle">
+            <label class="toggle repo-analysis-only">
               <input checked name="includeDataStructures" type="checkbox" />
               <span class="label-header">
                 Include Data Structures
@@ -408,7 +468,7 @@
                 </span>
               </span>
             </label>
-            <label class="toggle">
+            <label class="toggle repo-analysis-only">
               <input name="fetchSocialData" type="checkbox" />
               <span class="label-header">
                 Fetch Social Data
@@ -418,7 +478,7 @@
                 </span>
               </span>
             </label>
-            <label class="toggle">
+            <label class="toggle repo-analysis-only">
               <input name="syncSocialWindow" type="checkbox" />
               <span class="label-header">
                 Sync Social Window
@@ -434,7 +494,7 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card repo-analysis-only">
           <details>
             <summary>Payload Preview (read-only)</summary>
             <pre aria-live="polite" class="status" id="payload-preview">{}</pre>
