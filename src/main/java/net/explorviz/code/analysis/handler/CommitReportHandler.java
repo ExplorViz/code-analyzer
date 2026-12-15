@@ -126,6 +126,10 @@ public class CommitReportHandler {
     builder.setCommitDate(commitDate);
   }
 
+  public void setMessage(final String message) {
+    builder.setMessage(message);
+  }
+
   public void setAuthor(final ContributorData contributorData) {
     builder.setAuthor(contributorData);
   }

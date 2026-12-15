@@ -41,6 +41,9 @@ message CommitData {
   // a deleted file (old_file) and an added file (new_file), so receivers that do not know about
   // renames keep working and simply see a deletion and an addition.
   repeated FileRename renamed_files = 16;
+
+  // Full commit message as git stores it. Empty for analyzers that do not send it.
+  string message = 17;
 }
 
 message FileRename {

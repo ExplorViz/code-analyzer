@@ -1347,6 +1347,7 @@ public class AnalysisService {
         Timestamp.newBuilder()
             .setSeconds(commit.getCommitterIdent().getWhen().getTime() / 1000)
             .build());
+    commitReportHandler.setMessage(commit.getFullMessage());
 
     for (final FileDescriptor addedFile : fileDiff.added()) {
       commitReportHandler.addAdded(addedFile);
