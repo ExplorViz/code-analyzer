@@ -8,6 +8,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import net.explorviz.code.proto.AnalysisRunData;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.StateData;
@@ -33,6 +34,12 @@ public interface DataExporter {
       final Map<String, String> applicationPaths,
       final String repositoryUrl,
       final boolean skipLatestCommitLookup);
+
+  /**
+   * Records that an analysis run started, together with its configuration. Exporters that do not
+   * keep a record of analysis runs ignore it.
+   */
+  default void persistAnalysisRun(final AnalysisRunData analysisRun) {}
 
   void persistFile(final FileData fileData);
 

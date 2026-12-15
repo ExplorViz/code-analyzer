@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "net.explorviz.code.proto";
+option java_outer_classname = "AnalysisRunProto";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service AnalysisRunService {
+  rpc PersistAnalysisRun (AnalysisRunData) returns (google.protobuf.Empty) {}
+}
+
+// One run of the code-analyzer on a repository, with the configuration it ran with.
+message AnalysisRunData {
+  string landscape_token = 1;
+  string repository_name = 2;
+
+  // When the analysis run started.
+  google.protobuf.Timestamp start_time = 3;
+
+  AnalysisConfiguration configuration = 4;
+}
+
+// Configuration of an analysis run. Unset optional fields were not configured.
+message AnalysisConfiguration {
+  // How the analysis was started: "api" (triggered via the REST API) or "ci" (CI pipeline).
+  string run_mode = 1;
+
+  // Local path of the repository, if it was not cloned from a remote URL.
+  string repository_path = 2;
+
+  // Remote clone URL of the repository.
+  string repository_url = 3;
+
+  // Field 4 held the user name used to clone the repository. Credentials are never sent.
+  reserved 4;
+  reserved "git_username";
+
+  // Branch that was analyzed (first), i.e. the configured one or else the checked out one.
+  string branch = 5;
+  bool analyze_all_branches = 6;
+
+  // Comma-separated glob expressions of the files included in or excluded from the analysis.
+  string include_expressions = 7;
+  string exclude_expressions = 8;
+
+  // Application name -> root application path relative to repo root.
+  map<string, string> application_paths = 9;
+
+  bool include_data_structures = 10;
+
+  // Configured commit range; empty when not configured.
+  string start_commit = 11;
+  string end_commit = 12;
+
+  optional int32 commit_analysis_limit = 13;
+  optional int32 commit_sampling_interval = 14;
+
+  // DAY, WEEK, MONTH or YEAR; empty when not configured.
+  string commit_sampling_period = 15;
+
+  optional int32 max_loc_for_full_analysis = 16;
+  bool first_parent_commits_only = 17;
+  bool skip_commits_without_relevant_file_changes = 18;
+
+  // Whether contributor data was pseudonymized before it was sent.
+  bool anonymized = 19;
+
+  bool fetch_social_data = 20;
+  bool sync_social_window = 21;
+
+  // Empty when not configured.
+  string fetch_end_date = 22;
+  optional int32 social_data_time_frame_days = 23;
+}

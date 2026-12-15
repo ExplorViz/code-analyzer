@@ -11,6 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -228,6 +229,7 @@ public class AnalysisService {
       throws IOException, GitAPIException, NotFoundException, PropertyNotDefinedException {
 
     ensureNotCancelled(config.landscapeToken());
+    final Instant startTime = Instant.now();
 
     // start social analysis to run async while repo is being cloned
     Optional<CompletableFuture<Void>> socialFuture = Optional.empty();
@@ -245,6 +247,14 @@ public class AnalysisService {
       final BranchAnalysisPlan primaryBranchPlan =
           planBranchAnalysis(
               config, exporter, repository, branch, fullBranch, repositoryUrl, true, List.of());
+      // Sent after the state request of the first branch, which registers the repository.
+      exporter.persistAnalysisRun(
+          AnalysisRunReport.create(
+              config,
+              isCiMode() ? "ci" : "api",
+              branch,
+              resolveRepositoryUrlForStateRequest(config, repositoryUrl),
+              startTime));
       // When all branches are analyzed, the commits known to the receiver are marked explicitly.
       final PersistedCommitTracker persistedCommits =
           new PersistedCommitTracker(

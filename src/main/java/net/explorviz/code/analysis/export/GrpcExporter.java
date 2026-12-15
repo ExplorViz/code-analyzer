@@ -8,6 +8,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import net.explorviz.code.proto.AnalysisRunData;
+import net.explorviz.code.proto.AnalysisRunServiceGrpc;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.CommitServiceGrpc;
 import net.explorviz.code.proto.FileData;
@@ -46,6 +48,9 @@ public final class GrpcExporter implements DataExporter {
 
   @GrpcClient(GRPC_CLIENT_NAME)
   /* package */ StateDataServiceGrpc.StateDataServiceBlockingStub stateDataGrpcClient;
+
+  @GrpcClient(GRPC_CLIENT_NAME)
+  /* package */ AnalysisRunServiceGrpc.AnalysisRunServiceBlockingStub analysisRunGrpcClient;
 
   @GrpcClient(GRPC_CLIENT_NAME)
   /* package */ TrackableResourceServiceGrpc.TrackableResourceServiceBlockingStub
@@ -93,6 +98,18 @@ public final class GrpcExporter implements DataExporter {
     final StateDataRequest request = requestBuilder.build();
     LOGGER.debug("Sending state request: {}", request);
     return stateDataGrpcClient.getStateData(request);
+  }
+
+  @Override
+  public void persistAnalysisRun(final AnalysisRunData analysisRun) {
+    LOGGER.info("Sending analysis run of repository {}", analysisRun.getRepositoryName());
+    try {
+      analysisRunGrpcClient.persistAnalysisRun(analysisRun);
+    } catch (final Exception e) {
+      // The analyzed data stays usable without the record of its configuration.
+      LOGGER.warn(
+          "Failed to send analysis run of repository {}", analysisRun.getRepositoryName(), e);
+    }
   }
 
   @Override

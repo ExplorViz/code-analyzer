@@ -2,6 +2,7 @@ package net.explorviz.code.analysis.export;
 
 import java.util.List;
 import java.util.Map;
+import net.explorviz.code.proto.AnalysisRunData;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.ContributorData;
 import net.explorviz.code.proto.FileData;
@@ -35,6 +36,13 @@ public final class AnonymizingExporter implements DataExporter {
       final boolean skipLatestCommitLookup) {
     return delegate.getStateData(
         repositoryName, branchName, token, applicationPaths, repositoryUrl, skipLatestCommitLookup);
+  }
+
+  @Override
+  public void persistAnalysisRun(final AnalysisRunData analysisRun) {
+    final AnalysisRunData.Builder builder = analysisRun.toBuilder();
+    builder.getConfigurationBuilder().setAnonymized(true);
+    delegate.persistAnalysisRun(builder.build());
   }
 
   @Override

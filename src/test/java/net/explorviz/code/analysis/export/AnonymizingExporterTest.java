@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.explorviz.code.proto.AnalysisConfiguration;
+import net.explorviz.code.proto.AnalysisRunData;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.ContributorData;
 import net.explorviz.code.proto.FileData;
@@ -61,6 +63,20 @@ class AnonymizingExporterTest {
   }
 
   @Test
+  void marksTheAnalysisRunAsAnonymized() {
+    exporter.persistAnalysisRun(
+        AnalysisRunData.newBuilder()
+            .setRepositoryName("project")
+            .setConfiguration(AnalysisConfiguration.newBuilder().setBranch("main"))
+            .build());
+
+    final AnalysisRunData run = (AnalysisRunData) exported.get(0);
+    Assertions.assertTrue(run.getConfiguration().getAnonymized());
+    Assertions.assertEquals("main", run.getConfiguration().getBranch());
+    Assertions.assertEquals("project", run.getRepositoryName());
+  }
+
+  @Test
   void pseudonymsDependOnTheSecret() {
     final Pseudonymizer other = new Pseudonymizer("other".getBytes(StandardCharsets.UTF_8));
     final Pseudonymizer same = new Pseudonymizer("test-secret".getBytes(StandardCharsets.UTF_8));
@@ -82,6 +98,11 @@ class AnonymizingExporterTest {
         final String repositoryUrl,
         final boolean skipLatestCommitLookup) {
       return StateData.getDefaultInstance();
+    }
+
+    @Override
+    public void persistAnalysisRun(final AnalysisRunData analysisRun) {
+      exported.add(analysisRun);
     }
 
     @Override

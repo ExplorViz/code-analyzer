@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import net.explorviz.code.analysis.export.DataExporter;
+import net.explorviz.code.proto.AnalysisRunData;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.FileIdentifier;
@@ -193,6 +194,13 @@ class AnalysisServiceAllBranchesTest {
     // The primary branch is analyzed first, branches without own commits are left out.
     Assertions.assertEquals(
         List.of("main", "a-topic", "experiment", "feature", "remote-only"), exporter.stateRequests);
+    // A single run is recorded for all branches, before the first commit is reported.
+    Assertions.assertEquals(1, exporter.analysisRuns.size());
+    final AnalysisRunData analysisRun = exporter.analysisRuns.getFirst();
+    Assertions.assertEquals("ci", analysisRun.getConfiguration().getRunMode());
+    Assertions.assertEquals("main", analysisRun.getConfiguration().getBranch());
+    Assertions.assertTrue(analysisRun.getConfiguration().getAnalyzeAllBranches());
+    Assertions.assertTrue(analysisRun.getStartTime().getSeconds() > 0);
     // Commits of other branches that were persisted earlier are used as diff base.
     Assertions.assertEquals(commits.get("M2"), report(exporter.commits, "X1").getParentCommitId());
     Assertions.assertEquals(commits.get("F1"), report(exporter.commits, "F2").getParentCommitId());
@@ -347,6 +355,7 @@ class AnalysisServiceAllBranchesTest {
     private final boolean remote;
     private final List<CommitData> commits = Collections.synchronizedList(new ArrayList<>());
     private final List<String> stateRequests = new ArrayList<>();
+    private final List<AnalysisRunData> analysisRuns = new ArrayList<>();
     private final Map<String, String> persistedCommitByBranch = new HashMap<>();
 
     private RecordingExporter(final boolean remote) {
@@ -365,6 +374,11 @@ class AnalysisServiceAllBranchesTest {
       return StateData.newBuilder()
           .setCommitId(persistedCommitByBranch.getOrDefault(branchName, ""))
           .build();
+    }
+
+    @Override
+    public void persistAnalysisRun(final AnalysisRunData analysisRun) {
+      analysisRuns.add(analysisRun);
     }
 
     @Override

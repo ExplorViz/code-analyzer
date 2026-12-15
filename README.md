@@ -150,6 +150,9 @@ Type: Boolean or Empty (defaults to false)
 If a remote storage is used and this is set to true, the analysis data will be sent to the remote endpoint, if set to false, the analysis data will be stored as json on disc.
 The storage location will be printed on startup and is relative to the java working directory.
 
+Each analysis run also reports its start time and configuration (`AnalysisRunService` in `analysis_run.proto`, or `AnalysisRun.json` on disc), so that the receiver can show what the analyzed data means.
+The configuration holds all settings of the run except the git credentials (username and password).
+
 ### explorviz.gitanalysis.include-in-analysis-expressions
 
 Type: String or empty

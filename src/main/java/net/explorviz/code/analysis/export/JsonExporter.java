@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Map;
+import net.explorviz.code.proto.AnalysisRunData;
 import net.explorviz.code.proto.CommitData;
 import net.explorviz.code.proto.FileData;
 import net.explorviz.code.proto.StateData;
@@ -126,6 +127,18 @@ public class JsonExporter implements DataExporter {
       LOGGER.atError().addArgument(e.getMessage()).log("❌ Failed to export state data: {}");
     }
     return stateData;
+  }
+
+  @Override
+  public void persistAnalysisRun(final AnalysisRunData analysisRun) {
+    try {
+      final String json = unescapeHtml(JsonFormat.printer().print(analysisRun));
+      Files.write(
+          Paths.get(storageDirectory, "AnalysisRun" + JSON_FILE_EXTENSION), json.getBytes());
+      LOGGER.atInfo().log("✅ Successfully exported analysis run");
+    } catch (IOException e) {
+      LOGGER.atError().addArgument(e.getMessage()).log("❌ Failed to export analysis run: {}");
+    }
   }
 
   @Override
