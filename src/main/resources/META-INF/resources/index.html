@@ -113,7 +113,8 @@
                 <span class="tooltip-container">
                   <span class="tooltip-icon">?</span>
                   <span class="tooltip-text"
-                    >Determines how many of the newest commits should be analyzed (remote and local).</span
+                    >Determines how many of the newest commits should be analyzed (remote and local). Applies per
+                    branch when analyzing all branches.</span
                   >
                 </span>
               </span>
@@ -128,7 +129,9 @@
                   <span class="tooltip-icon">?</span>
                   <span class="tooltip-text"
                     >When enabled, only commits on the first-parent chain are analyzed. Commits from merged feature
-                    branches are excluded.</span
+                    branches are excluded. When analyzing all branches, they are instead attributed to their feature
+                    branch, as long as it still exists; when disabled, they belong to the branch they were merged
+                    into.</span
                   >
                 </span>
               </span>
@@ -164,33 +167,6 @@
               <input min="1" name="maxLocForFullAnalysis" placeholder="all" type="number" />
             </label>
 
-            <label class="remote-branch-field">
-              <span class="label-header">
-                Branch
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >The branch to analyze. Uses default branch if none is given (usually 'main' or 'master').</span
-                  >
-                </span>
-              </span>
-              <input name="branch" placeholder="default" type="text" />
-            </label>
-            <label class="local-branch-field" style="display: none">
-              <span class="label-header">
-                Branch
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >The branch to analyze from the selected local repository. Uses the current branch if none is
-                    selected.</span
-                  >
-                </span>
-              </span>
-              <select disabled id="local-branch-select" name="branch">
-                <option value="">Select a repository first</option>
-              </select>
-            </label>
             <label class="toggle" style="grid-column: 1 / -1">
               <input name="analyzeAllBranches" type="checkbox" />
               <span class="label-header">
@@ -198,34 +174,63 @@
                 <span class="tooltip-container">
                   <span class="tooltip-icon">?</span>
                   <span class="tooltip-text"
-                    >When enabled, all branches of the repository are analyzed. The branch given above is analyzed
-                    first, followed by the other branches in alphabetical order. Every commit is reported once, for
-                    the first branch that contains it. Start commit and end commit only apply to the branch given
-                    above; the commit count applies to each branch.</span
+                    >When enabled, every branch of the repository is analyzed, starting with the default (remote) or
+                    current (local) branch, followed by the other branches in alphabetical order. Each commit is
+                    analyzed once, on the first branch that contains it. The commit count and sampling apply per
+                    branch.</span
                   >
                 </span>
               </span>
             </label>
-            <label>
-              <span class="label-header">
-                Start Commit
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text">Optional: The hash of the commit where the analysis should start.</span>
+            <div class="single-branch-fields field-grid" style="grid-column: 1 / -1; display: grid">
+              <label class="remote-branch-field">
+                <span class="label-header">
+                  Branch
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text"
+                      >The branch to analyze. Uses default branch if none is given (usually 'main' or 'master').</span
+                    >
+                  </span>
                 </span>
-              </span>
-              <input name="startCommit" placeholder="Oldest Commit" type="text" />
-            </label>
-            <label>
-              <span class="label-header">
-                End Commit
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text">Optional: The hash of the commit where the analysis should end.</span>
+                <input name="branch" placeholder="default" type="text" />
+              </label>
+              <label class="local-branch-field" style="display: none">
+                <span class="label-header">
+                  Branch
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text"
+                      >The branch to analyze from the selected local repository. Uses the current branch if none is
+                      selected.</span
+                    >
+                  </span>
                 </span>
-              </span>
-              <input name="endCommit" placeholder="Newest Commit" type="text" />
-            </label>
+                <select disabled id="local-branch-select" name="branch">
+                  <option value="">Select a repository first</option>
+                </select>
+              </label>
+              <label>
+                <span class="label-header">
+                  Start Commit
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">Optional: The hash of the commit where the analysis should start.</span>
+                  </span>
+                </span>
+                <input name="startCommit" placeholder="Oldest Commit" type="text" />
+              </label>
+              <label>
+                <span class="label-header">
+                  End Commit
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">Optional: The hash of the commit where the analysis should end.</span>
+                  </span>
+                </span>
+                <input name="endCommit" placeholder="Newest Commit" type="text" />
+              </label>
+            </div>
           </div>
         </section>
 
@@ -258,38 +263,6 @@
                 </span>
               </span>
               <input name="excludeFromAnalysisExpressions" placeholder="Exclude none" type="text" />
-            </label>
-            <label style="grid-column: 1 / -1">
-              <span class="label-header">
-                Commit Sampling Interval
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >Analyze every Nth commit (e.g. 5 = commits 1, 6, 11, …). Commits that are not
-                    selected are skipped entirely. Leave empty to disable interval sampling.</span
-                  >
-                </span>
-              </span>
-              <input min="2" name="commitSamplingInterval" placeholder="disabled" type="number" />
-            </label>
-            <label style="grid-column: 1 / -1">
-              <span class="label-header">
-                Commit Sampling Period
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >Alternative to interval sampling: analyze the first commit in each day, week, month, or
-                    year. All other commits in those periods are skipped.</span
-                  >
-                </span>
-              </span>
-              <select name="commitSamplingPeriod">
-                <option value="">disabled</option>
-                <option value="DAY">Day</option>
-                <option value="WEEK">Week</option>
-                <option value="MONTH">Month</option>
-                <option value="YEAR">Year</option>
-              </select>
             </label>
           </div>
           <div class="examples-table-container">
@@ -329,6 +302,38 @@
               </tbody>
             </table>
           </div>
+          <div class="field-grid" style="margin-top: 1.5rem">
+            <label style="grid-column: 1 / -1">
+              <span class="label-header">
+                Commit Sampling
+                <span class="tooltip-container">
+                  <span class="tooltip-icon">?</span>
+                  <span class="tooltip-text"
+                    >Analyze only a sample of the commits: every Nth commit (interval), or the first commit in each
+                    day, week, month, or year. Commits that are not selected are skipped.</span
+                  >
+                </span>
+              </span>
+              <select name="commitSampling">
+                <option value="">disabled</option>
+                <option value="INTERVAL">Interval</option>
+                <option value="DAY">Day</option>
+                <option value="WEEK">Week</option>
+                <option value="MONTH">Month</option>
+                <option value="YEAR">Year</option>
+              </select>
+            </label>
+            <label class="sampling-interval-field" style="grid-column: 1 / -1; display: none">
+              <span class="label-header">
+                Commit Sampling Interval
+                <span class="tooltip-container">
+                  <span class="tooltip-icon">?</span>
+                  <span class="tooltip-text">Analyze every Nth commit (e.g. 5 = commits 1, 6, 11, …).</span>
+                </span>
+              </span>
+              <input min="2" name="commitSamplingInterval" placeholder="N" type="number" />
+            </label>
+          </div>
         </section>
 
         <section class="card">
@@ -361,30 +366,6 @@
               <input name="landscapeToken" placeholder="mytokenvalue" type="password" />
             </label>
           </div>
-          <div class="field-grid" style="margin-top: 1rem">
-            <label>
-              <span class="label-header">
-                Social Fetch End Date
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >Optional: Date to end fetching social data (e.g. 2026-05-10 or ISO timestamp).</span
-                  >
-                </span>
-              </span>
-              <input name="fetchEndDate" placeholder="current date" type="text" />
-            </label>
-            <label>
-              <span class="label-header">
-                Social Fetch Time Frame
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text">How many days in the past social data will be fetched.</span>
-                </span>
-              </span>
-              <input name="socialDataTimeFrameDays" placeholder="365" type="number" />
-            </label>
-          </div>
           <div class="toggle-row">
             <label class="toggle">
               <input checked name="includeDataStructures" type="checkbox" />
@@ -412,7 +393,7 @@
             <label class="toggle">
               <input name="anonymize" type="checkbox" />
               <span class="label-header">
-                Anonymize Contributors
+                Pseudonymize Contributors
                 <span class="tooltip-container">
                   <span class="tooltip-icon">?</span>
                   <span class="tooltip-text"
@@ -433,19 +414,47 @@
                 </span>
               </span>
             </label>
-            <label class="toggle">
-              <input name="syncSocialWindow" type="checkbox" />
-              <span class="label-header">
-                Sync Social Window
-                <span class="tooltip-container">
-                  <span class="tooltip-icon">?</span>
-                  <span class="tooltip-text"
-                    >When enabled, the social data fetch window is derived from the date range of the analyzed commits
-                    instead of the fixed end date and time frame above.</span
-                  >
+          </div>
+          <div class="social-fields" style="display: none">
+            <div class="field-grid" style="margin-top: 1rem">
+              <label>
+                <span class="label-header">
+                  Social Fetch End Date
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text"
+                      >Optional: Date to end fetching social data (e.g. 2026-05-10 or ISO timestamp).</span
+                    >
+                  </span>
                 </span>
-              </span>
-            </label>
+                <input name="fetchEndDate" placeholder="current date" type="text" />
+              </label>
+              <label>
+                <span class="label-header">
+                  Social Fetch Time Frame
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">How many days in the past social data will be fetched.</span>
+                  </span>
+                </span>
+                <input name="socialDataTimeFrameDays" placeholder="365" type="number" />
+              </label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle">
+                <input checked name="syncSocialWindow" type="checkbox" />
+                <span class="label-header">
+                  Sync Social Window
+                  <span class="tooltip-container">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text"
+                      >When enabled, the social data fetch window is derived from the date range of the analyzed commits
+                      instead of the fixed end date and time frame.</span
+                    >
+                  </span>
+                </span>
+              </label>
+            </div>
           </div>
         </section>
 

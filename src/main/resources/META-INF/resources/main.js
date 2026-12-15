@@ -11,6 +11,9 @@ const localBranchSelect = document.getElementById("local-branch-select");
 const remoteBranchField = document.querySelector(".remote-branch-field");
 const remoteBranchInput = remoteBranchField?.querySelector("input");
 const localBranchField = document.querySelector(".local-branch-field");
+const singleBranchFields = document.querySelector(".single-branch-fields");
+const samplingIntervalField = document.querySelector(".sampling-interval-field");
+const socialFields = document.querySelector(".social-fields");
 const applicationRowsContainer = document.getElementById("application-rows");
 const addApplicationButton = document.getElementById("add-application");
 
@@ -132,11 +135,30 @@ function collectPayload(formData) {
   if (payload.commitAnalysisLimit) {
     payload.commitAnalysisLimit = parseInt(payload.commitAnalysisLimit);
   }
-  if (payload.commitSamplingInterval) {
-    payload.commitSamplingInterval = parseInt(payload.commitSamplingInterval);
+  // The branch and the commit range only apply to a single-branch analysis
+  if (payload.analyzeAllBranches) {
+    delete payload.branch;
+    delete payload.startCommit;
+    delete payload.endCommit;
   }
-  if (!payload.commitSamplingPeriod) {
-    delete payload.commitSamplingPeriod;
+
+  // One sampling choice: an interval, or a period
+  const commitSampling = payload.commitSampling;
+  delete payload.commitSampling;
+  const commitSamplingInterval = parseInt(payload.commitSamplingInterval);
+  delete payload.commitSamplingInterval;
+  if (commitSampling === "INTERVAL") {
+    if (commitSamplingInterval > 1) {
+      payload.commitSamplingInterval = commitSamplingInterval;
+    }
+  } else if (commitSampling) {
+    payload.commitSamplingPeriod = commitSampling;
+  }
+
+  // The social options only apply when social data is fetched
+  if (!payload.fetchSocialData) {
+    delete payload.fetchEndDate;
+    delete payload.socialDataTimeFrameDays;
   }
   if (payload.maxLocForFullAnalysis) {
     payload.maxLocForFullAnalysis = parseInt(payload.maxLocForFullAnalysis);
@@ -312,6 +334,7 @@ function applySample() {
   syncAnonymizeState();
   form.elements.firstParentCommitsOnly.checked = true;
   form.elements.analyzeAllBranches.checked = false;
+  updateOptionVisibility();
 
   if (applicationRowsContainer) {
     applicationRowsContainer.replaceChildren();
@@ -325,6 +348,7 @@ function applySample() {
 function resetForm() {
   form.reset();
   syncAnonymizeState();
+  updateOptionVisibility();
   resetApplicationRows();
   updateRepoVisibility();
   loadLocalRepositories();
@@ -360,6 +384,19 @@ function updateRepoVisibility() {
   }
 }
 
+// Options that only apply to some settings are hidden while they do not
+function updateOptionVisibility() {
+  if (singleBranchFields) {
+    singleBranchFields.style.display = form.elements.analyzeAllBranches.checked ? "none" : "grid";
+  }
+  if (samplingIntervalField) {
+    samplingIntervalField.style.display = form.elements.commitSampling.value === "INTERVAL" ? "flex" : "none";
+  }
+  if (socialFields) {
+    socialFields.style.display = form.elements.fetchSocialData.checked ? "block" : "none";
+  }
+}
+
 // Social data (issue/PR texts) is never exported anonymized, so the option is locked while active.
 function syncAnonymizeState() {
   const anonymize = form.elements.anonymize.checked;
@@ -373,6 +410,10 @@ form.addEventListener("input", handleInput);
 form.addEventListener("change", (e) => {
   if (e.target.name === "anonymize") {
     syncAnonymizeState();
+    updateOptionVisibility();
+    handleInput();
+  } else if (["analyzeAllBranches", "commitSampling", "fetchSocialData"].includes(e.target.name)) {
+    updateOptionVisibility();
     handleInput();
   } else if (e.target.name === "repoType") {
     updateRepoVisibility();
@@ -394,6 +435,7 @@ addApplicationButton?.addEventListener("click", () => {
 });
 
 resetApplicationRows();
+updateOptionVisibility();
 updatePreview({});
 setStatus();
 loadLocalRepositories();
