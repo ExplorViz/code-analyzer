@@ -98,27 +98,33 @@ enum AiCategory {
   MCP = 7;
   // Tracing, evaluation and experiment tracking of AI applications, e.g. langsmith, mlflow
   AI_OPERATIONS = 8;
+  // AI-related according to PyPI, but without a more specific category
+  OTHER_AI = 9;
 }
 
-message AiLibraryData {
+message LibraryData {
+  reserved 2;
+  reserved "category";
+
   // Display name of the library or its ecosystem, e.g. "LangChain"
   string name = 1;
-  AiCategory category = 2;
+  // Empty if the library is not AI-related, otherwise the most reliable category first
+  repeated AiCategory ai_categories = 3;
 }
 
 // A package declared in a dependency manifest such as requirements.txt
 message DependencyData {
+  reserved 3, 4;
+  reserved "extras", "marker";
+
   // Normalized package name, e.g. "langchain-openai"
   string name = 1;
   // Version specifier without whitespace, e.g. ">=0.2,<0.3"; empty if not pinned
   string version_specifier = 2;
-  repeated string extras = 3;
-  // Environment marker, e.g. python_version < "3.11"
-  string marker = 4;
   // Line in the manifest where the declaration starts (1-based)
   int32 line = 5;
-  // Set only if the package is a known AI library
-  optional AiLibraryData ai_library = 6;
+  // Set only if the package belongs to a known library; currently only AI libraries are known
+  optional LibraryData library = 6;
 }
 
 message FileData {

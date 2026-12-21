@@ -64,12 +64,13 @@ class AnalysisServiceDependencyTest {
     Assertions.assertEquals("langchain-openai", langchain.getName());
     Assertions.assertEquals("==0.2.0", langchain.getVersionSpecifier());
     Assertions.assertEquals(2, langchain.getLine());
-    Assertions.assertEquals("LangChain", langchain.getAiLibrary().getName());
-    Assertions.assertEquals(AiCategory.LLM_FRAMEWORK, langchain.getAiLibrary().getCategory());
+    Assertions.assertEquals("LangChain", langchain.getLibrary().getName());
+    Assertions.assertEquals(
+        List.of(AiCategory.LLM_FRAMEWORK), langchain.getLibrary().getAiCategoriesList());
 
     final DependencyData flask = requirements.getDependencies(1);
     Assertions.assertEquals("flask", flask.getName());
-    Assertions.assertFalse(flask.hasAiLibrary());
+    Assertions.assertFalse(flask.hasLibrary());
 
     Assertions.assertEquals(0, exporter.file("notes.txt").getDependenciesCount());
   }

@@ -35,7 +35,7 @@ class RequirementsFileParserTest {
   }
 
   @Test
-  void parsesNamesVersionsExtrasAndMarkers() {
+  void parsesNamesAndVersionsIgnoringExtrasAndMarkers() {
     final List<DependencyData> dependencies =
         RequirementsFileParser.parse(
             """
@@ -50,9 +50,7 @@ class RequirementsFileParserTest {
     assertDependency(dependencies.get(0), "numpy", "", 1);
     assertDependency(dependencies.get(1), "django", ">=4.2,<5", 2);
     assertDependency(dependencies.get(2), "requests", "==2.31.0", 3);
-    Assertions.assertEquals(List.of("security", "socks"), dependencies.get(2).getExtrasList());
     assertDependency(dependencies.get(3), "torch", "==2.1.0+cu118", 4);
-    Assertions.assertEquals("platform_system == \"Linux\"", dependencies.get(3).getMarker());
     assertDependency(dependencies.get(4), "simplejson", ">=3.0", 5);
   }
 
@@ -110,14 +108,12 @@ class RequirementsFileParserTest {
             """
             langgraph[dev] @ git+https://example.org/langgraph.git ; python_version >= "3.10"
             -e git+https://github.com/run-llama/llama_index.git#egg=llama-index
-            https://example.org/wheels/faiss_cpu-1.8.0-cp311-cp311-linux_x86_64.whl
+            https://example.org/wheels/faiss_cpu-1.8.0-py3-none-any.whl ; os_name == "posix"
             git+https://github.com/example/unnamed.git
             """);
 
     Assertions.assertEquals(3, dependencies.size());
     assertDependency(dependencies.get(0), "langgraph", "", 1);
-    Assertions.assertEquals(List.of("dev"), dependencies.get(0).getExtrasList());
-    Assertions.assertEquals("python_version >= \"3.10\"", dependencies.get(0).getMarker());
     assertDependency(dependencies.get(1), "llama-index", "", 2);
     assertDependency(dependencies.get(2), "faiss-cpu", "", 3);
   }
@@ -170,13 +166,14 @@ class RequirementsFileParserTest {
             flask
             """);
 
-    Assertions.assertEquals("LangChain", dependencies.get(0).getAiLibrary().getName());
+    Assertions.assertEquals("LangChain", dependencies.get(0).getLibrary().getName());
     Assertions.assertEquals(
-        AiCategory.LLM_FRAMEWORK, dependencies.get(0).getAiLibrary().getCategory());
-    Assertions.assertEquals(AiCategory.MCP, dependencies.get(1).getAiLibrary().getCategory());
+        List.of(AiCategory.LLM_FRAMEWORK), dependencies.get(0).getLibrary().getAiCategoriesList());
     Assertions.assertEquals(
-        AiCategory.VECTOR_STORE, dependencies.get(2).getAiLibrary().getCategory());
-    Assertions.assertFalse(dependencies.get(3).hasAiLibrary());
+        List.of(AiCategory.MCP), dependencies.get(1).getLibrary().getAiCategoriesList());
+    Assertions.assertEquals(
+        List.of(AiCategory.VECTOR_STORE), dependencies.get(2).getLibrary().getAiCategoriesList());
+    Assertions.assertFalse(dependencies.get(3).hasLibrary());
   }
 
   private static void assertDependency(
