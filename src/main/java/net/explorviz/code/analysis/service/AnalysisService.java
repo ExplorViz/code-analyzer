@@ -46,6 +46,7 @@ import net.explorviz.code.analysis.git.RepositoryFileUrlBuilder;
 import net.explorviz.code.analysis.handler.AbstractFileDataHandler;
 import net.explorviz.code.analysis.handler.CommitReportHandler;
 import net.explorviz.code.analysis.handler.FallbackFileDataHandlerFactory;
+import net.explorviz.code.analysis.handler.JavaFileDataHandler;
 import net.explorviz.code.analysis.handler.TextFileDataHandler;
 import net.explorviz.code.analysis.listener.CommonFileDataListener;
 import net.explorviz.code.analysis.parser.AntlrCParserService;
@@ -60,6 +61,7 @@ import net.explorviz.code.analysis.parser.AntlrRustParserService;
 import net.explorviz.code.analysis.parser.AntlrSwiftParserService;
 import net.explorviz.code.analysis.parser.AntlrTypeScriptParserService;
 import net.explorviz.code.analysis.types.BranchRef;
+import net.explorviz.code.analysis.service.staticanalysis.JavaStaticAnalyzer;
 import net.explorviz.code.analysis.types.FileDescriptor;
 import net.explorviz.code.analysis.types.FileDiff;
 import net.explorviz.code.analysis.types.RenamedFile;
@@ -1507,6 +1509,11 @@ public class AnalysisService {
                 file,
                 fileContent,
                 Language.JAVA);
+
+        if (config.isStaticDependencyAnalysisEnabled()
+            && fileDataHandler instanceof JavaFileDataHandler javaHandler) {
+          JavaStaticAnalyzer.analyze(javaHandler, config, fileContent);
+        }
       } else if (fileName.endsWith(".py")) {
         LOGGER
             .atDebug()
