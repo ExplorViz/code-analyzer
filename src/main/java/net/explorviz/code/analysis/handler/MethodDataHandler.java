@@ -87,6 +87,29 @@ public class MethodDataHandler implements ProtoBufConvertable<FunctionData> {
   }
 
   /**
+   * Adds an outgoing method call unless the method already has one with the same target.
+   *
+   * @param target the called class or method
+   */
+  public void addOutgoingMethodCallIfAbsent(final String target) {
+    if (!this.builder.getOutgoingMethodCallsList().contains(target)) {
+      this.builder.addOutgoingMethodCalls(target);
+    }
+  }
+
+  public String getName() {
+    return this.builder.getName();
+  }
+
+  public int getStartLine() {
+    return this.builder.getStartLine();
+  }
+
+  public int getEndLine() {
+    return this.builder.getEndLine();
+  }
+
+  /**
    * Adds a metric to the Method.
    *
    * @param metricName the name of the metric

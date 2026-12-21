@@ -73,4 +73,8 @@ message AnalysisConfiguration {
   // Empty when not configured.
   string fetch_end_date = 22;
   optional int32 social_data_time_frame_days = 23;
+
+  // Whether static dependencies between Java classes (imports, inheritance, method calls, field
+  // types) were analyzed, so that the receiver stores them as relationships.
+  bool analyze_java_dependencies = 24;
 }

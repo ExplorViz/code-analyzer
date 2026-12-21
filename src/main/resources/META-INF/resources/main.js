@@ -180,6 +180,7 @@ function collectPayload(formData) {
   }
 
   payload.includeDataStructures = formData.get("includeDataStructures") !== null;
+  payload.analyzeJavaDependencies = formData.get("analyzeJavaDependencies") !== null;
   payload.sendToRemote = formData.get("sendToRemote") !== null;
   payload.anonymize = formData.get("anonymize") !== null;
   payload.fetchSocialData = formData.get("fetchSocialData") !== null;
@@ -188,14 +189,6 @@ function collectPayload(formData) {
   payload.analyzeAllBranches = formData.get("analyzeAllBranches") !== null;
   payload.skipCommitsWithoutRelevantFileChanges =
     formData.get("skipCommitsWithoutRelevantFileChanges") !== null;
-
-  //statische Abhängigkeiten
-    payload.analyzeImports = formData.get("analyzeImports") !== null;
-    payload.analyzeExtends = formData.get("analyzeExtends") !== null;
-    payload.analyzeImplements = formData.get("analyzeImplements") !== null;
-    payload.analyzeCalls = formData.get("analyzeCalls") !== null;
-    payload.analyzeUsesType = formData.get("analyzeUsesType") !== null;
-    payload.packageFilter = formData.get("packageFilter") || "";
 
   if (payload.commitAnalysisLimit) {
     payload.commitAnalysisLimit = parseInt(payload.commitAnalysisLimit);
@@ -444,6 +437,7 @@ function applySample() {
     }
   });
   form.elements.includeDataStructures.checked = true;
+  form.elements.analyzeJavaDependencies.checked = false;
   form.elements.sendToRemote.checked = true;
   form.elements.anonymize.checked = false;
   form.elements.fetchSocialData.checked = false;

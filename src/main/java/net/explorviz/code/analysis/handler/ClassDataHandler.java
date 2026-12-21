@@ -69,6 +69,30 @@ public class ClassDataHandler implements ProtoBufConvertable<ClassData> {
     return key + "#" + suffix;
   }
 
+  /**
+   * Finds a method or constructor by its name and a line it spans. Overloads are told apart by
+   * their lines; without line information, the first method with the name is returned.
+   *
+   * @param name the simple name of the method, or of the class for constructors
+   * @param line a line within the declaration of the method
+   * @return the method, or {@code null} if the class has no method with the name
+   */
+  public MethodDataHandler findMethod(final String name, final int line) {
+    MethodDataHandler byName = null;
+    for (final MethodDataHandler method : this.methodDataMap.values()) {
+      if (!method.getName().equals(name)) {
+        continue;
+      }
+      if (method.getStartLine() <= line && line <= method.getEndLine()) {
+        return method;
+      }
+      if (byName == null) {
+        byName = method;
+      }
+    }
+    return byName;
+  }
+
   public MethodDataHandler getMethod(final String methodFqn) {
     return methodDataMap.get(methodFqn);
   }
@@ -78,19 +102,6 @@ public class ClassDataHandler implements ProtoBufConvertable<ClassData> {
       this.builder.addSuperclasses(superClass);
     }
   }
-
-  public void clearSuperClass() {
-    this.builder.clearSuperclasses();
-  }
-
-  public void clearImplementedInterfaces() {
-    this.builder.clearImplementedInterfaces();
-  }
-
-  public void clearFields() {
-    this.builder.clearFields();
-  }
-
 
   /**
    * Adds a constructor object. Like {@link #addMethod}, an existing key is not replaced.
@@ -286,29 +297,4 @@ public class ClassDataHandler implements ProtoBufConvertable<ClassData> {
         + metricDataString
         + "\n}";
   }
-
-  //statische Abhängigkeiten
-  /**
-   * Adds an outgoing method call to all methods matching the given simple name
-   * (overloads all receive the same call entry - acceptable simplification).
-   *
-   * @param methodSimpleName the simple (non-qualified) name of the calling method
-   * @param targetFqn        the target class name of the call
-   */
-  public void addOutgoingMethodCallToMethod(final String methodSimpleName, final String targetFqn) {
-    for (final Map.Entry<String, MethodDataHandler> entry : this.methodDataMap.entrySet()) {
-      final String fqn = entry.getKey();
-      final int hashIdx = fqn.indexOf('#');
-      final String withoutHash = hashIdx != -1 ? fqn.substring(0, hashIdx) : fqn;
-      final String namePart = withoutHash.substring(withoutHash.lastIndexOf('.') + 1);
-      if (namePart.equals(methodSimpleName)) {
-        entry.getValue().addOutgoingMethodCall(targetFqn);
-      }
-    }
-  }
-
-  public void addFieldType(final String fieldType) {
-    this.builder.addFields(FieldData.newBuilder().setType(fieldType));
-  }
-
 }

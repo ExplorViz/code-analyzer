@@ -19,63 +19,17 @@ public class AnalysisRequest extends BaseAnalysisRequest {
 
   private boolean anonymize = false;
 
-  /** Static dependency analysis (Java only). * */
-  private boolean analyzeImports;
-
-  private boolean analyzeExtends;
-  private boolean analyzeImplements;
-  private boolean analyzeCalls;
-  private boolean analyzeUsesType;
-  private String packageFilter;
+  /** Whether method call dependencies between Java classes are analyzed with JavaParser. */
+  private boolean analyzeJavaDependencies = false;
 
   public AnalysisRequest() {}
 
-  public boolean isAnalyzeImports() {
-    return analyzeImports;
+  public boolean isAnalyzeJavaDependencies() {
+    return analyzeJavaDependencies;
   }
 
-  public void setAnalyzeImports(final boolean analyzeImports) {
-    this.analyzeImports = analyzeImports;
-  }
-
-  public boolean isAnalyzeExtends() {
-    return analyzeExtends;
-  }
-
-  public void setAnalyzeExtends(final boolean analyzeExtends) {
-    this.analyzeExtends = analyzeExtends;
-  }
-
-  public boolean isAnalyzeImplements() {
-    return analyzeImplements;
-  }
-
-  public void setAnalyzeImplements(final boolean analyzeImplements) {
-    this.analyzeImplements = analyzeImplements;
-  }
-
-  public boolean isAnalyzeCalls() {
-    return analyzeCalls;
-  }
-
-  public void setAnalyzeCalls(final boolean analyzeCalls) {
-    this.analyzeCalls = analyzeCalls;
-  }
-
-  public boolean isAnalyzeUsesType() {
-    return analyzeUsesType;
-  }
-
-  public void setAnalyzeUsesType(final boolean analyzeUsesType) {
-    this.analyzeUsesType = analyzeUsesType;
-  }
-
-  public String getPackageFilter() {
-    return packageFilter;
-  }
-
-  public void setPackageFilter(final String packageFilter) {
-    this.packageFilter = packageFilter;
+  public void setAnalyzeJavaDependencies(final boolean analyzeJavaDependencies) {
+    this.analyzeJavaDependencies = analyzeJavaDependencies;
   }
 
   public String getUsername() {
@@ -165,13 +119,7 @@ public class AnalysisRequest extends BaseAnalysisRequest {
             .syncSocialWindow(this.isSyncSocialWindow())
             .socialDataTimeFrameDays(Optional.ofNullable(this.getSocialDataTimeFrameDays()))
             .fetchEndDate(Optional.ofNullable(this.getFetchEndDate()).filter(s -> !s.isEmpty()))
-            .analyzeImports(analyzeImports)
-            .analyzeExtends(analyzeExtends)
-            .analyzeImplements(analyzeImplements)
-            .analyzeCalls(analyzeCalls)
-            .analyzeUsesType(analyzeUsesType)
-            .packageFilterExpressions(
-                Optional.ofNullable(packageFilter).filter(s -> !s.isBlank()));
+            .analyzeJavaDependencies(analyzeJavaDependencies);
 
     if (!paths.isEmpty()) {
       builder.applicationPaths(paths);

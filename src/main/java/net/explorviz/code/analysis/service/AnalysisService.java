@@ -61,7 +61,6 @@ import net.explorviz.code.analysis.parser.AntlrRustParserService;
 import net.explorviz.code.analysis.parser.AntlrSwiftParserService;
 import net.explorviz.code.analysis.parser.AntlrTypeScriptParserService;
 import net.explorviz.code.analysis.types.BranchRef;
-import net.explorviz.code.analysis.service.staticanalysis.JavaStaticAnalyzer;
 import net.explorviz.code.analysis.types.FileDescriptor;
 import net.explorviz.code.analysis.types.FileDiff;
 import net.explorviz.code.analysis.types.RenamedFile;
@@ -1510,9 +1509,10 @@ public class AnalysisService {
                 fileContent,
                 Language.JAVA);
 
-        if (config.isStaticDependencyAnalysisEnabled()
+        // JavaParser only adds the classes methods call; the structure stays the one of ANTLR.
+        if (config.analyzeJavaDependencies()
             && fileDataHandler instanceof JavaFileDataHandler javaHandler) {
-          JavaStaticAnalyzer.analyze(javaHandler, config, fileContent);
+          JavaDependencyAnalyzer.analyze(javaHandler, fileContent);
         }
       } else if (fileName.endsWith(".py")) {
         LOGGER

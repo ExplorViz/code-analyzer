@@ -51,7 +51,8 @@ import net.explorviz.code.proto.AnalysisRunData;
                 config.skipCommitsWithoutRelevantFileChanges())
             .setFetchSocialData(config.fetchSocialData())
             .setSyncSocialWindow(config.syncSocialWindow())
-            .setFetchEndDate(config.fetchEndDate().orElse(""));
+            .setFetchEndDate(config.fetchEndDate().orElse(""))
+            .setAnalyzeJavaDependencies(config.analyzeJavaDependencies());
     config.commitAnalysisLimit().ifPresent(configuration::setCommitAnalysisLimit);
     config.commitSamplingInterval().ifPresent(configuration::setCommitSamplingInterval);
     config.maxLocForFullAnalysis().ifPresent(configuration::setMaxLocForFullAnalysis);
