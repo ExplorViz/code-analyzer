@@ -33,6 +33,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import net.explorviz.code.analysis.FileLanguageResolver;
+import net.explorviz.code.analysis.dependencies.AiDependencyClassifier;
 import net.explorviz.code.analysis.dependencies.RequirementsFileParser;
 import net.explorviz.code.analysis.exceptions.AnalysisCancelledException;
 import net.explorviz.code.analysis.exceptions.DebugFileWriter;
@@ -161,6 +162,7 @@ public class AnalysisService {
   @Inject /* package */ AntlrKotlinParserService kotlinParserService;
   @Inject /* package */ AntlrPhpParserService phpParserService;
   @Inject /* package */ AntlrSwiftParserService swiftParserService;
+  @Inject /* package */ AiDependencyClassifier aiDependencyClassifier;
   @Inject /* package */ AnalysisStatusService analysisStatusService;
   @Inject /* package */ GithubFetcherService socialFetcherService;
   @Inject /* package */ ManagedExecutor managedExecutor;
@@ -1658,7 +1660,8 @@ public class AnalysisService {
         textHandler.setFileHash(file.objectId.getName());
         textHandler.calculateMetrics(fileContent);
         if (RequirementsFileParser.isRequirementsFile(file.reportedPath)) {
-          textHandler.addDependencies(RequirementsFileParser.parse(fileContent));
+          textHandler.addDependencies(
+              aiDependencyClassifier.refine(RequirementsFileParser.parse(fileContent)));
         }
 
         // Add git metrics

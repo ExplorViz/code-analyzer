@@ -11,7 +11,8 @@ import net.explorviz.code.proto.DependencyData;
 
 /**
  * Extracts the dependencies declared in pip requirements files such as {@code requirements.txt} and
- * marks those that are known AI libraries.
+ * marks those that are known AI libraries. Extras and environment markers are accepted but not
+ * reported.
  */
 public final class RequirementsFileParser {
 
@@ -24,9 +25,9 @@ public final class RequirementsFileParser {
   private static final Pattern COMMENT_LINE = Pattern.compile("^\\s*#");
   private static final Pattern REQUIREMENT_OPTIONS = Pattern.compile("\\s+--?[A-Za-z].*$");
   private static final Pattern EDITABLE = Pattern.compile("^(?:-e|--editable)(?:\\s+|=)(.+)$");
-  private static final Pattern URL_MARKER = Pattern.compile("\\s;");
-  private static final Pattern NAME_AND_EXTRAS =
-      Pattern.compile("^(" + NAME + ")\\s*(?:\\[([^\\]]*)\\])?\\s*(.*)$");
+  private static final Pattern URL_MARKER = Pattern.compile("\\s;.*$");
+  private static final Pattern NAME_AND_VERSION =
+      Pattern.compile("^(" + NAME + ")\\s*(?:\\[[^\\]]*\\])?\\s*(.*)$");
   private static final Pattern VERSION_SPECIFIER =
       Pattern.compile("^\\(?\\s*" + CLAUSE + "(?:\\s*,\\s*" + CLAUSE + ")*\\s*\\)?$");
   private static final Pattern VERSION_SPECIFIER_NOISE = Pattern.compile("[\\s()]");
@@ -141,21 +142,15 @@ public final class RequirementsFileParser {
 
   private static Optional<DependencyData> parseUrlOrPath(
       final String requirement, final int lineNumber) {
-    final Matcher markerSeparator = URL_MARKER.matcher(requirement);
-    String location = requirement;
-    String marker = "";
-    if (markerSeparator.find()) {
-      location = requirement.substring(0, markerSeparator.start()).strip();
-      marker = requirement.substring(markerSeparator.end()).strip();
-    }
+    final String location = URL_MARKER.matcher(requirement).replaceFirst("").strip();
 
     final Matcher egg = EGG_FRAGMENT.matcher(location);
     if (egg.find()) {
-      return Optional.of(dependency(egg.group(1), "", List.of(), marker, lineNumber));
+      return Optional.of(dependency(egg.group(1), "", lineNumber));
     }
     final Matcher wheel = WHEEL_FILE.matcher(location);
     if (wheel.find()) {
-      return Optional.of(dependency(wheel.group(1), "", List.of(), marker, lineNumber));
+      return Optional.of(dependency(wheel.group(1), "", lineNumber));
     }
     return Optional.empty();
   }
@@ -167,26 +162,19 @@ public final class RequirementsFileParser {
     final boolean directReference = urlStart >= 0 && (markerStart < 0 || urlStart < markerStart);
 
     final String head;
-    String marker = "";
     if (directReference) {
       head = requirement.substring(0, urlStart);
-      final String url = requirement.substring(urlStart + 1);
-      final Matcher markerSeparator = URL_MARKER.matcher(url);
-      if (markerSeparator.find()) {
-        marker = url.substring(markerSeparator.end()).strip();
-      }
     } else if (markerStart >= 0) {
       head = requirement.substring(0, markerStart);
-      marker = requirement.substring(markerStart + 1).strip();
     } else {
       head = requirement;
     }
 
-    final Matcher nameAndExtras = NAME_AND_EXTRAS.matcher(head.strip());
-    if (!nameAndExtras.matches()) {
+    final Matcher nameAndVersion = NAME_AND_VERSION.matcher(head.strip());
+    if (!nameAndVersion.matches()) {
       return Optional.empty();
     }
-    final String versionSpecifier = nameAndExtras.group(3).strip();
+    final String versionSpecifier = nameAndVersion.group(2).strip();
     if (!versionSpecifier.isEmpty()
         && (directReference || !VERSION_SPECIFIER.matcher(versionSpecifier).matches())) {
       return Optional.empty();
@@ -194,37 +182,19 @@ public final class RequirementsFileParser {
 
     return Optional.of(
         dependency(
-            nameAndExtras.group(1),
+            nameAndVersion.group(1),
             VERSION_SPECIFIER_NOISE.matcher(versionSpecifier).replaceAll(""),
-            extras(nameAndExtras.group(2)),
-            marker,
             lineNumber));
   }
 
-  private static List<String> extras(final String extras) {
-    if (extras == null) {
-      return List.of();
-    }
-    return Arrays.stream(extras.split(","))
-        .map(String::strip)
-        .filter(extra -> !extra.isEmpty())
-        .toList();
-  }
-
   private static DependencyData dependency(
-      final String name,
-      final String versionSpecifier,
-      final List<String> extras,
-      final String marker,
-      final int lineNumber) {
+      final String name, final String versionSpecifier, final int lineNumber) {
     final DependencyData.Builder dependency =
         DependencyData.newBuilder()
             .setName(AiDependencyCatalog.normalizeName(name))
             .setVersionSpecifier(versionSpecifier)
-            .addAllExtras(extras)
-            .setMarker(marker)
             .setLine(lineNumber);
-    AiDependencyCatalog.classify(name).ifPresent(dependency::setAiLibrary);
+    AiDependencyCatalog.classify(name).ifPresent(dependency::setLibrary);
     return dependency.build();
   }
 }

@@ -206,6 +206,17 @@ If disabled, no fully qualified name will be provided for these types.
 
 If more than one wildcard import is found, this setting automatically is disabled for the file in question.
 
+### explorviz.gitanalysis.pypi.enabled
+
+Type: Boolean (defaults to true), environment variable `ANALYSIS_PYPI_ENABLED`
+
+Looks up the packages declared in `requirements.txt` files on [PyPI](https://pypi.org) and uses their topics and keywords to classify AI libraries.
+This finds AI packages that are missing in the built-in catalog and can assign several categories to a package.
+
+The names of all declared packages, including private ones, are sent to PyPI. Set this to `false` to only use the built-in catalog, which is also the fallback if PyPI cannot be reached.
+
+Use `explorviz.gitanalysis.pypi.url` (`ANALYSIS_PYPI_URL`) for a mirror that offers the JSON API of PyPI, and `explorviz.gitanalysis.pypi.timeout-ms` (`ANALYSIS_PYPI_TIMEOUT_MS`, defaults to 10000) to limit the duration of a lookup.
+
 ### OpenTelemetry
 
 Environment: `OTEL_SDK_DISABLED` (defaults to true), `OTEL_ENDPOINT` (defaults to `http://localhost:4317`)

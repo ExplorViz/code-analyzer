@@ -1,7 +1,8 @@
 package net.explorviz.code.analysis.dependencies;
 
+import java.util.List;
 import net.explorviz.code.proto.AiCategory;
-import net.explorviz.code.proto.AiLibraryData;
+import net.explorviz.code.proto.LibraryData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,7 +18,12 @@ class AiDependencyCatalogTest {
     "langchain, LangChain, LLM_FRAMEWORK",
     "langchain-anthropic, LangChain, LLM_FRAMEWORK",
     "llama-index-llms-openai, LlamaIndex, LLM_FRAMEWORK",
+    "guardrails-ai, Guardrails AI, LLM_FRAMEWORK",
+    "letta, Letta, LLM_FRAMEWORK",
+    "mem0ai, Mem0, LLM_FRAMEWORK",
+    "semantic-router, Semantic Router, LLM_FRAMEWORK",
     "torch, PyTorch, ML_FRAMEWORK",
+    "flair, Flair, MODEL_LIBRARY",
     "tensorflow-gpu, TensorFlow, ML_FRAMEWORK",
     "scikit-learn, scikit-learn, ML_FRAMEWORK",
     "transformers, Hugging Face Transformers, MODEL_LIBRARY",
@@ -28,10 +34,10 @@ class AiDependencyCatalogTest {
   })
   void classifiesKnownAiPackages(
       final String packageName, final String libraryName, final AiCategory category) {
-    final AiLibraryData library = AiDependencyCatalog.classify(packageName).orElseThrow();
+    final LibraryData library = AiDependencyCatalog.classify(packageName).orElseThrow();
 
     Assertions.assertEquals(libraryName, library.getName());
-    Assertions.assertEquals(category, library.getCategory());
+    Assertions.assertEquals(List.of(category), library.getAiCategoriesList());
   }
 
   @Test
