@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import net.explorviz.code.proto.AiCategory;
-import net.explorviz.code.proto.AiLibraryData;
+import net.explorviz.code.proto.LibraryData;
 
 /**
  * Predefined classification of Python packages that provide AI functionality. Packages are looked
@@ -18,8 +18,8 @@ public final class AiDependencyCatalog {
 
   private static final Pattern NAME_SEPARATORS = Pattern.compile("[-_.]+");
 
-  private static final Map<String, AiLibraryData> PACKAGES = new HashMap<>();
-  private static final Map<String, AiLibraryData> PREFIXES = new LinkedHashMap<>();
+  private static final Map<String, LibraryData> PACKAGES = new HashMap<>();
+  private static final Map<String, LibraryData> PREFIXES = new LinkedHashMap<>();
 
   static {
     // Client SDKs of model providers
@@ -65,6 +65,10 @@ public final class AiDependencyCatalog {
     packages("Agno", AiCategory.LLM_FRAMEWORK, "agno");
     packages("Instructor", AiCategory.LLM_FRAMEWORK, "instructor");
     packages("Guidance", AiCategory.LLM_FRAMEWORK, "guidance");
+    packages("Guardrails AI", AiCategory.LLM_FRAMEWORK, "guardrails-ai");
+    packages("Letta", AiCategory.LLM_FRAMEWORK, "letta");
+    packages("Mem0", AiCategory.LLM_FRAMEWORK, "mem0ai");
+    packages("Semantic Router", AiCategory.LLM_FRAMEWORK, "semantic-router");
 
     // Training and machine learning frameworks
     packages("PyTorch", AiCategory.ML_FRAMEWORK, "torch", "torchvision", "torchaudio", "torchtext");
@@ -98,6 +102,7 @@ public final class AiDependencyCatalog {
     prefix("spaCy", AiCategory.MODEL_LIBRARY, "spacy-");
     packages("NLTK", AiCategory.MODEL_LIBRARY, "nltk");
     packages("Gensim", AiCategory.MODEL_LIBRARY, "gensim");
+    packages("Flair", AiCategory.MODEL_LIBRARY, "flair");
     packages("timm", AiCategory.MODEL_LIBRARY, "timm");
     packages("Ultralytics", AiCategory.MODEL_LIBRARY, "ultralytics");
     packages("Whisper", AiCategory.MODEL_LIBRARY, "openai-whisper", "faster-whisper");
@@ -179,13 +184,13 @@ public final class AiDependencyCatalog {
    * @param packageName the package name, normalized or as written
    * @return the AI library the package belongs to, or empty if it is not known as AI-related
    */
-  public static Optional<AiLibraryData> classify(final String packageName) {
+  public static Optional<LibraryData> classify(final String packageName) {
     final String name = normalizeName(packageName);
-    final AiLibraryData library = PACKAGES.get(name);
+    final LibraryData library = PACKAGES.get(name);
     if (library != null) {
       return Optional.of(library);
     }
-    for (final Map.Entry<String, AiLibraryData> prefix : PREFIXES.entrySet()) {
+    for (final Map.Entry<String, LibraryData> prefix : PREFIXES.entrySet()) {
       if (name.startsWith(prefix.getKey())) {
         return Optional.of(prefix.getValue());
       }
@@ -195,7 +200,7 @@ public final class AiDependencyCatalog {
 
   private static void packages(
       final String libraryName, final AiCategory category, final String... packageNames) {
-    final AiLibraryData library = library(libraryName, category);
+    final LibraryData library = library(libraryName, category);
     for (final String packageName : packageNames) {
       PACKAGES.put(packageName, library);
     }
@@ -206,7 +211,7 @@ public final class AiDependencyCatalog {
     PREFIXES.put(packagePrefix, library(libraryName, category));
   }
 
-  private static AiLibraryData library(final String name, final AiCategory category) {
-    return AiLibraryData.newBuilder().setName(name).setCategory(category).build();
+  private static LibraryData library(final String name, final AiCategory category) {
+    return LibraryData.newBuilder().setName(name).addAiCategories(category).build();
   }
 }
